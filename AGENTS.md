@@ -29,6 +29,8 @@ This departs from `marin-app-template`'s default (a static site with no build st
 
 - Keep the page small. The list is drawn 100 items at a time (`PAGE` in `assets/app.js`, "Show more"), and a card's Release menu gets its choices only when the item is clipped. Drawing every item with every choice made 168,000 elements, froze phones for seconds and stopped PageSpeed from scoring the app. The count, Select all, Copy and CSV still work on every match.
 
+- `build/recent.js` writes `data-recent.json` beside `data.json`: the newest 100 News and Video mentions plus the monitors, sources and facets the page needs. The page draws it while `data.json` (several megabytes) downloads, with filters, counts, Select all, Copy and the tabs held (`holdForPreview()` in `assets/app.js`) until the full file arrives, because none of them can be answered from part of the data. A link with filters or another tab skips it. Never filter, count or chart from the preview. `tests/recent.test.js` and the `preview()` test in `tests/browser_filters.py` cover it.
+
 ## App Shell ownership
 
 - `vendor/marinos/` is the generated App Shell distribution. Its `manifest.json` records the version, hashes, and managed font/icon companions. `marin.yml` must declare the same version in `platform.shell`.

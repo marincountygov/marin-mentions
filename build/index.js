@@ -13,6 +13,7 @@ const { dropMismatchedText } = require("./text-check");
 const { filterExcludedTitles, filterExcludedTitlesBySource } = require("./exclude");
 const { stripPublisherName } = require("./attribution");
 const { buildFeeds } = require("./feeds");
+const { buildRecent } = require("./recent.js");
 const { buildMonitorData } = require("./monitor-data");
 
 const PRUNE_DAYS = 60;
@@ -282,6 +283,8 @@ async function buildOnce({ previousSnapshotPath, outPath, env = process.env }) {
   if (outPath) {
     fs.mkdirSync(path.dirname(outPath), { recursive: true });
     fs.writeFileSync(outPath, JSON.stringify(output));
+    // The small file the page draws first (build/recent.js).
+    fs.writeFileSync(path.join(path.dirname(outPath), "data-recent.json"), JSON.stringify(buildRecent(output)));
 
     // Static RSS feeds live next to data.json (a feeds/ sibling directory),
     // built from the same pruned item list and officialSourceIds computed
