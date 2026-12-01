@@ -565,3 +565,9 @@
   min-width: 2.75rem;
   min-height: 2.75rem;
 }
+
+/* While only the newest mentions are on screen, what needs every mention is dimmed and cannot be reached (see holdForPreview). */
+.mm-preview-held {
+  opacity: 0.55;
+  cursor: progress;
+}

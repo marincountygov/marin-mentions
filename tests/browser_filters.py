@@ -18,6 +18,14 @@ LOOK = "el => { const c = getComputedStyle(el); return [c.borderTopWidth, c.bord
 
 
 class Handler(SimpleHTTPRequestHandler):
+    def do_GET(self):
+        # The page asks for the small first file (data-recent.json); these tests have only the one fixture, so say there is none.
+        if self.path.split("?", 1)[0] == "/data-recent.json":
+            self.send_response(204)
+            self.end_headers()
+            return
+        super().do_GET()
+
     def translate_path(self, path):
         if path.split("?", 1)[0] == "/data.json":
             return str(FIXTURE)
@@ -55,6 +63,54 @@ def batches(base, page):
     page.check("#select-all-checkbox")
     require(page.locator("#media-feed [data-clip-id]:checked").count() == 250, "Select all keeps the batches open and clips every match")
     page.unroute("**/data.json*")
+
+
+def preview(base, browser):
+    """The newest mentions are drawn from the small file while the full one downloads; what needs every mention waits, and a link
+    with filters, or a quick full file, skips the preview."""
+    data = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    news = [item for item in data["items"] if item["sourceType"] != "social"]
+    recent = {**data, "items": news[:100], "preview": True, "totalItems": len(data["items"])}
+    held, requested = [], []
+    context = browser.new_context(viewport={"width": 1280, "height": 1000})
+    page = context.new_page()
+    page.route("**/data-recent.json*", lambda route: (requested.append("recent"), route.fulfill(status=200, content_type="application/json", body=json.dumps(recent)))[1])
+    page.route("**/data.json*", lambda route: (requested.append("full"), held.append(route))[1])
+    page.goto(base)
+    page.wait_for_selector("#media-feed > li")
+    require(page.locator("#media-feed > li").count() == min(100, len(news)), "The preview draws the newest mentions")
+    require("Loading all" in page.inner_text("#active-filters"), f"The preview says it is partial: {page.inner_text('#active-filters')}")
+    for selector in ("#filters .search-side", "#content-tab-row", "#results-toolbar", "#select-all-field", "#page-tabs"):
+        require(page.eval_on_selector(selector, "e => e.inert") is True, f"{selector} is held while the preview shows")
+    require(page.locator("#media-feed .mm-card__title a").first.is_enabled(), "A story can still be opened from the preview")
+    while not held:
+        page.wait_for_timeout(50)
+    held.pop().fulfill(status=200, content_type="application/json", body=json.dumps(data))
+    page.wait_for_function("() => !document.querySelector('#filters .search-side').inert")
+    page.wait_for_function("() => !document.querySelector('#active-filters').textContent.includes('Loading all')")
+    require(not page.eval_on_selector("#content-tab-row", "e => e.inert") and "mention" in page.inner_text("#active-filters"), "The full file releases the page and the count is of every mention")
+    context.close()
+    # A link with filters goes straight to the full file: the preview could not answer it.
+    requested.clear()
+    context = browser.new_context(viewport={"width": 1280, "height": 1000})
+    page = context.new_page()
+    page.route("**/data-recent.json*", lambda route: (requested.append("recent"), route.fulfill(status=200, content_type="application/json", body=json.dumps(recent)))[1])
+    page.route("**/data.json*", lambda route: (requested.append("full"), route.fulfill(status=200, content_type="application/json", body=json.dumps(data)))[1])
+    page.goto(base + "?time=all")
+    page.wait_for_selector("#media-feed > li")
+    require("recent" not in requested, f"A link with filters does not ask for the preview: {requested}")
+    context.close()
+    # If the full file comes first there is nothing to preview.
+    requested.clear()
+    context = browser.new_context(viewport={"width": 1280, "height": 1000})
+    page = context.new_page()
+    page.route("**/data-recent.json*", lambda route: (requested.append("recent"), route.fulfill(status=404, body=""))[1])
+    page.route("**/data.json*", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(data)))
+    page.goto(base)
+    page.wait_for_selector("#media-feed > li")
+    page.wait_for_function("() => !document.querySelector('#filters .search-side').inert")
+    require("Loading all" not in page.inner_text("#active-filters"), "Without a preview the page is complete at once")
+    context.close()
 
 
 def phone_photos(base, page):
@@ -176,6 +232,7 @@ def main():
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch()
+            preview(base, browser)
             for scheme in ("light", "dark"):
                 context = browser.new_context(color_scheme=scheme, viewport={"width": 1280, "height": 1000}, accept_downloads=True)
                 context.grant_permissions(["clipboard-read", "clipboard-write"], origin=base.rstrip("/"))

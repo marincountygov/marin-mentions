@@ -18,6 +18,8 @@ document.addEventListener("DOMContentLoaded", () => {
     // Reports view: the report builder, toggled by #reports-toggle beside Stats. Like Stats it
     // replaces the mention list in place, and the sidebar filters choose its coverage.
     reportsView: false,
+    // True while only the newest mentions (data-recent.json) are on screen and data.json is still on its way.
+    preview: false,
     time: "60d",
     selectedSources: new Set(),
     sourceSortKey: "name",
@@ -307,12 +309,48 @@ document.addEventListener("DOMContentLoaded", () => {
     },
   };
 
+  // The first visit to the default list draws data-recent.json (the newest 100 mentions and what the page needs to draw itself)
+  // while data.json, which is several megabytes, downloads. A shared link with filters or another tab goes straight to the full
+  // file: the preview could not answer it.
+  function canShowPreview() {
+    return !window.location.search && (!window.location.hash || window.location.hash === "#latest");
+  }
+
+  // While the preview shows, what needs every mention (filters, counts, Select all, Copy, tabs, charts) waits, dimmed and not
+  // reachable, so nothing can be answered from part of the data.
+  const PREVIEW_HOLD = "#filters .search-side, #content-tab-row, #results-toolbar, #select-all-field, #page-tabs";
+  function holdForPreview(on) {
+    state.preview = on;
+    document.querySelectorAll(PREVIEW_HOLD).forEach((node) => {
+      node.inert = on;
+      node.classList.toggle("mm-preview-held", on);
+    });
+  }
+
+  function showPreview(data) {
+    state.data = data;
+    state.officialSourceIds = computeOfficialSourceIds();
+    holdForPreview(true);
+    renderLastUpdated();
+    renderFeed();
+  }
+
   async function loadData({ isRefresh = false } = {}) {
     announce(isRefresh ? "Refreshing…" : "Loading Marin Mentions…");
     try {
-      const response = await fetch(`data.json?t=${Date.now()}`);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      state.data = await response.json();
+      const fullData = fetch(`data.json?t=${Date.now()}`).then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json();
+      });
+      fullData.catch(() => {}); // an error is handled below, once the preview (if any) has had its chance
+      if (!isRefresh && canShowPreview()) {
+        const preview = fetch(`data-recent.json?t=${Date.now()}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        // Whichever comes first: if the full file wins there is nothing to preview.
+        const first = await Promise.race([preview, fullData.then(() => null, () => null)]);
+        if (first?.items?.length) showPreview(first);
+      }
+      state.data = await fullData;
+      holdForPreview(false);
       state.officialSourceIds = computeOfficialSourceIds();
       state.releases = computeReleases();
       if (!isRefresh) applyStateFromUrl();
@@ -759,6 +797,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function renderFeed() {
     if (!state.data || !elements.feed) return;
+    if (state.preview) {
+      // Only the newest mentions are here: say so, and show no count, no facet counts and no charts that would be wrong.
+      const items = state.data.items;
+      state.lastFilteredItems = items;
+      const note = `Showing the newest ${items.length} mentions. Loading all ${Number(state.data.totalItems || items.length).toLocaleString("en-US")}…`;
+      elements.activeFilters?.replaceChildren(note);
+      elements.feed.innerHTML = items.slice(0, PAGE).map(renderCard).join("");
+      renderMoreButton(items.length);
+      return;
+    }
     const items = state.data.items.filter(matchesFilters);
     state.lastFilteredItems = items;
 
