@@ -22,6 +22,9 @@ document.addEventListener("DOMContentLoaded", () => {
     selectedSources: new Set(),
     sourceSortKey: "name",
     sourceSortDirection: "ascending",
+    // The list is drawn a batch at a time (PAGE); shownFor is the choice of filters the count belongs to.
+    shown: 0,
+    shownFor: "",
     // Clippings: itemId -> { releaseId: string | null }. Session-only, like
     // every other piece of state here — resets on reload.
     clippedItems: new Map(),
@@ -59,6 +62,9 @@ document.addEventListener("DOMContentLoaded", () => {
     feed: document.querySelector("#media-feed"),
     selectAllCheckbox: document.querySelector("#select-all-checkbox"),
     selectAllField: document.querySelector("#select-all-field"),
+    moreRow: document.querySelector("#more-row"),
+    moreButton: document.querySelector("#more-button"),
+    moreLabel: document.querySelector("#more-label"), // the words only: writing the button's text would remove its icon
     statusMessage: document.querySelector("#app-status-message"),
     sourcesWrap: document.querySelector("#sources-table-wrap"),
     monitorsList: document.querySelector("#monitors-list"),
@@ -585,20 +591,25 @@ document.addEventListener("DOMContentLoaded", () => {
     return new Date(publishedAt).toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" });
   }
 
+  function releaseOptions(itemId, releaseId) {
+    return state.releases
+      .filter((release) => release.id !== itemId) // don't let a release attribute to itself
+      .map((release) => {
+        const selected = releaseId === release.id ? " selected" : "";
+        const label = `${formatReleaseDate(release.publishedAt)} - ${release.title}`;
+        return `<option value="${escapeHtml(release.id)}"${selected}>${escapeHtml(label)}</option>`;
+      })
+      .join("");
+  }
+
   /** Shown once a card is clipped — attributes it to the official County
    * release it's reporting on, listed by title over the past 60 days,
    * newest first (state.releases is already sorted that way). */
   function renderReleaseDropdown(item) {
     const clip = state.clippedItems.get(item.id);
     const heading = item.title || item.text?.slice(0, 120) || item.source;
-    const options = state.releases
-      .filter((release) => release.id !== item.id) // don't let a release attribute to itself
-      .map((release) => {
-        const selected = clip?.releaseId === release.id ? " selected" : "";
-        const label = `${formatReleaseDate(release.publishedAt)} - ${release.title}`;
-        return `<option value="${escapeHtml(release.id)}"${selected}>${escapeHtml(label)}</option>`;
-      })
-      .join("");
+    // The choices are written only for a clipped item: every card holding all of them made the page too large to use.
+    const options = clip ? releaseOptions(item.id, clip.releaseId) : "";
     return (
       `<div class="mm-card__release"${clip ? "" : " hidden"}>` +
       `<label for="release-${escapeHtml(item.id)}">Release</label>` +
@@ -720,6 +731,27 @@ document.addEventListener("DOMContentLoaded", () => {
     elements.selectAllCheckbox.indeterminate = clippedCount > 0 && clippedCount < items.length;
   }
 
+  const PAGE = 100;
+
+  function renderMoreButton(total) {
+    const left = total - state.shown;
+    if (elements.moreRow) elements.moreRow.hidden = left <= 0 || state.statsView || state.reportsView;
+    if (left > 0 && elements.moreLabel) {
+      elements.moreLabel.textContent = `Show more (${Math.min(PAGE, left)} of ${left.toLocaleString("en-US")} left)`;
+    }
+  }
+
+  /** Adds the next batch under what is there, so nothing already on screen moves or loses its place. */
+  function showMore() {
+    const items = state.lastFilteredItems || [];
+    const from = state.shown;
+    state.shown += PAGE;
+    elements.feed.insertAdjacentHTML("beforeend", items.slice(from, state.shown).map(renderCard).join(""));
+    renderMoreButton(items.length);
+    // The button goes away with the last batch: move on to the first new story, not back to the top of the page.
+    if (elements.moreRow?.hidden) elements.feed.children[from]?.querySelector(".mm-card__title a")?.focus();
+  }
+
   function renderFeed() {
     if (!state.data || !elements.feed) return;
     const items = state.data.items.filter(matchesFilters);
@@ -747,9 +779,17 @@ document.addEventListener("DOMContentLoaded", () => {
       else elements.activeFilters.replaceChildren(line);
     }
 
+    // A new choice of filters starts again at the first batch; clipping or refreshing keeps what is open.
+    // The count, Select all, Copy and CSV work on every match, drawn or not.
+    const chosen = JSON.stringify([elements.column?.filterState, state.time, state.contentType]);
+    if (chosen !== state.shownFor) {
+      state.shownFor = chosen;
+      state.shown = PAGE;
+    }
     elements.feed.innerHTML = items.length
-      ? items.map(renderCard).join("")
+      ? items.slice(0, state.shown).map(renderCard).join("")
       : '<li class="app-empty">No mentions match the current filters.</li>';
+    renderMoreButton(items.length);
 
     syncSelectAllCheckbox(items);
     updateFacetCounts();
@@ -781,6 +821,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const replacesList = state.statsView || state.reportsView;
     if (elements.feed) elements.feed.hidden = replacesList;
     if (elements.selectAllField) elements.selectAllField.hidden = replacesList;
+    renderMoreButton((state.lastFilteredItems || []).length);
     if (elements.statsGrid) elements.statsGrid.hidden = !state.statsView;
     if (elements.statsKpis) elements.statsKpis.hidden = !state.statsView;
     if (elements.reportsPanel) elements.reportsPanel.hidden = !state.reportsView;
@@ -1928,7 +1969,11 @@ document.addEventListener("DOMContentLoaded", () => {
       const releaseWrap = checkbox.closest(".mm-card")?.querySelector(".mm-card__release");
       if (checkbox.checked) {
         if (!state.clippedItems.has(id)) state.clippedItems.set(id, { releaseId: null });
-        if (releaseWrap) releaseWrap.hidden = false;
+        if (releaseWrap) {
+          const select = releaseWrap.querySelector("select");
+          if (select && select.options.length === 1) select.insertAdjacentHTML("beforeend", releaseOptions(id, null));
+          releaseWrap.hidden = false;
+        }
       } else {
         state.clippedItems.delete(id);
         if (releaseWrap) {
@@ -2040,6 +2085,8 @@ document.addEventListener("DOMContentLoaded", () => {
   function resetFilters() {
     elements.column?.reset?.();
   }
+
+  elements.moreButton?.addEventListener("click", showMore);
 
   elements.selectAllCheckbox?.addEventListener("change", () => {
     const items = state.lastFilteredItems || [];
