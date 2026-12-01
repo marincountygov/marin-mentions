@@ -57,6 +57,24 @@ def batches(base, page):
     page.unroute("**/data.json*")
 
 
+def phone_photos(base, page):
+    """Wide screens show each card's photo; a phone is not sent the photos at all, and the cards come back with them on a wide screen."""
+    page.set_viewport_size({"width": 1280, "height": 1000})
+    page.goto(base + "?time=all")
+    page.wait_for_selector("#media-feed > li")
+    require(page.locator("#media-feed img.mm-card__image").count() > 0, "A wide screen shows the photos")
+    requested = []
+    page.on("request", lambda r: requested.append(r.url) if r.resource_type == "image" and "favicon" not in r.url and "mm-card" not in r.url else None)
+    page.set_viewport_size({"width": 390, "height": 800})
+    page.wait_for_function("() => document.querySelectorAll('#media-feed img.mm-card__image').length === 0")
+    require(page.locator("#media-feed > li").count() > 0, "The cards are still there on a phone")
+    page.goto(base + "?time=all")
+    page.wait_for_selector("#media-feed > li")
+    require(page.locator("#media-feed img.mm-card__image").count() == 0, "A phone draws no photos")
+    page.set_viewport_size({"width": 1280, "height": 1000})
+    page.wait_for_function("() => document.querySelectorAll('#media-feed img.mm-card__image').length > 0")
+
+
 def run(base, page):
     page.goto(base)
     page.evaluate("localStorage.clear()")
@@ -167,6 +185,7 @@ def main():
                 page.on("console", lambda m: problems.append(m.text) if m.type == "error" and "lighthouse" not in m.text and "localhost:8935" not in m.text else None)
                 run(base, page)
                 batches(base, page)
+                phone_photos(base, page)
                 context.close()
             browser.close()
     finally:

@@ -630,6 +630,11 @@ document.addEventListener("DOMContentLoaded", () => {
     );
   }
 
+  // A phone shows each card's photo across the full width, and the photos are other sites' full-size images (a card's
+  // first two were 1.1 MB and 0.8 MB). Phones get cards without them; wider screens keep them.
+  const phoneScreen = window.matchMedia("(max-width: 480px)");
+  phoneScreen.addEventListener("change", () => renderFeed());
+
   function renderCard(item) {
     const date = new Date(item.publishedAt);
     const heading = item.title || item.text?.slice(0, 120) || item.source;
@@ -647,7 +652,7 @@ document.addEventListener("DOMContentLoaded", () => {
       `<label class="visually-hidden" for="clip-${escapeHtml(item.id)}">Clip: ${escapeHtml(heading)}</label>` +
       `<input type="checkbox" id="clip-${escapeHtml(item.id)}" data-clip-id="${escapeHtml(item.id)}"${clipped ? " checked" : ""}>` +
       `</span>` +
-      (item.image ? `<img class="mm-card__image" src="${escapeHtml(item.image)}" alt="" loading="lazy">` : "") +
+      (item.image && !phoneScreen.matches ? `<img class="mm-card__image" src="${escapeHtml(item.image)}" alt="" loading="lazy">` : "") +
       `<div class="mm-card__body">` +
       `<div class="mm-card__meta">` +
       `<span class="app-badge">${escapeHtml(PLATFORM_LABELS[item.platform] || item.platform)}</span>` +
