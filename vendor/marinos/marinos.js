@@ -6,7 +6,7 @@
     return;
   }
 
-  const SHELL_VERSION = "2.12.0";
+  const SHELL_VERSION = "2.12.4";
   const MARIN_UI_VERSION = "1.45.0";
   const MARINOS_URL = "https://marincountygov.github.io/marin-os/";
   const MARINOS_STATUS_URL = `${MARINOS_URL}#status`;
@@ -4481,9 +4481,13 @@
   }
   applyDeclarativeIcons(document);
   new MutationObserver((records) => {
-    records.forEach((record) => record.addedNodes.forEach((node) => {
-      if (node.nodeType === 1) applyDeclarativeIcons(node);
-    }));
+    records.forEach((record) => {
+      // An app that rewrites a button's words (textContent) removes the icon with them: draw it again.
+      if (record.removedNodes.length && record.target.matches?.("[data-icon], [data-icon-end]")) applyDeclarativeIcons(record.target);
+      record.addedNodes.forEach((node) => {
+        if (node.nodeType === 1) applyDeclarativeIcons(node);
+      });
+    });
   }).observe(document.documentElement, { childList: true, subtree: true });
 
   document.documentElement.dataset.marinShellVersion = SHELL_VERSION;

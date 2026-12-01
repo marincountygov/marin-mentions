@@ -18,14 +18,6 @@ FIXTURE = ROOT / "tests" / "fixtures" / "data.json"  # served as /data.json
 
 
 class Handler(SimpleHTTPRequestHandler):
-    def do_GET(self):
-        # The page asks for the small first file (data-recent.json); these tests have only the one fixture, so say there is none.
-        if self.path.split("?", 1)[0] == "/data-recent.json":
-            self.send_response(204)
-            self.end_headers()
-            return
-        super().do_GET()
-
     def translate_path(self, path):
         if path.split("?", 1)[0] == "/data.json":
             return str(FIXTURE)

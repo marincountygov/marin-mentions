@@ -6,6 +6,7 @@ from __future__ import annotations
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
+import subprocess
 from pathlib import Path
 import sys
 from threading import Thread
@@ -18,14 +19,6 @@ LOOK = "el => { const c = getComputedStyle(el); return [c.borderTopWidth, c.bord
 
 
 class Handler(SimpleHTTPRequestHandler):
-    def do_GET(self):
-        # The page asks for the small first file (data-recent.json); these tests have only the one fixture, so say there is none.
-        if self.path.split("?", 1)[0] == "/data-recent.json":
-            self.send_response(204)
-            self.end_headers()
-            return
-        super().do_GET()
-
     def translate_path(self, path):
         if path.split("?", 1)[0] == "/data.json":
             return str(FIXTURE)
@@ -65,51 +58,62 @@ def batches(base, page):
     page.unroute("**/data.json*")
 
 
-def preview(base, browser):
-    """The newest mentions are drawn from the small file while the full one downloads; what needs every mention waits, and a link
-    with filters, or a quick full file, skips the preview."""
+def first_cards_page() -> str:
+    """index.html as the build deploys it: the newest cards already in the page (build/first-cards.js)."""
+    script = ("const fs=require('fs');const {injectFirstCards}=require('./build/first-cards.js');"
+              "const data=JSON.parse(fs.readFileSync('tests/fixtures/data.json','utf8'));"
+              "process.stdout.write(injectFirstCards(fs.readFileSync('index.html','utf8'),data));")
+    return subprocess.run(["node", "-e", script], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+
+
+def first_cards(base, browser):
+    """The newest mentions are in the page before any data has loaded; what needs every mention waits, and a link with filters, or a
+    page built without them, has none."""
     data = json.loads(FIXTURE.read_text(encoding="utf-8"))
     news = [item for item in data["items"] if item["sourceType"] != "social"]
-    recent = {**data, "items": news[:100], "preview": True, "totalItems": len(data["items"])}
-    held, requested = [], []
+    built = first_cards_page()
+    held = []
+
+    def serve(page, html):
+        page.route("**/index.html", lambda route: route.fulfill(status=200, content_type="text/html", body=html))
+        page.route("**/data.json*", lambda route: held.append(route))
+
     context = browser.new_context(viewport={"width": 1280, "height": 1000})
     page = context.new_page()
-    page.route("**/data-recent.json*", lambda route: (requested.append("recent"), route.fulfill(status=200, content_type="application/json", body=json.dumps(recent)))[1])
-    page.route("**/data.json*", lambda route: (requested.append("full"), held.append(route))[1])
-    page.goto(base)
+    serve(page, built)
+    page.goto(base + "index.html")
     page.wait_for_selector("#media-feed > li")
-    require(page.locator("#media-feed > li").count() == min(100, len(news)), "The preview draws the newest mentions")
-    require("Loading all" in page.inner_text("#active-filters"), f"The preview says it is partial: {page.inner_text('#active-filters')}")
+    first_title = page.inner_text("#media-feed > li >> nth=0 >> .mm-card__title")
+    require(page.locator("#media-feed > li").count() == min(100, len(news)), "The page holds the newest mentions before any data has loaded")
+    require("Loading all" in page.inner_text("#active-filters"), f"The cards say they are the newest only: {page.inner_text('#active-filters')}")
+    page.wait_for_function("() => document.querySelector('#filters .search-side').inert")
     for selector in ("#filters .search-side", "#content-tab-row", "#results-toolbar", "#select-all-field", "#page-tabs"):
-        require(page.eval_on_selector(selector, "e => e.inert") is True, f"{selector} is held while the preview shows")
-    require(page.locator("#media-feed .mm-card__title a").first.is_enabled(), "A story can still be opened from the preview")
+        require(page.eval_on_selector(selector, "e => e.inert") is True, f"{selector} is held until the full list is in")
+    require(page.locator("#media-feed .mm-card__title a").first.is_enabled(), "A story can still be opened from the first cards")
     while not held:
         page.wait_for_timeout(50)
     held.pop().fulfill(status=200, content_type="application/json", body=json.dumps(data))
     page.wait_for_function("() => !document.querySelector('#filters .search-side').inert")
     page.wait_for_function("() => !document.querySelector('#active-filters').textContent.includes('Loading all')")
-    require(not page.eval_on_selector("#content-tab-row", "e => e.inert") and "mention" in page.inner_text("#active-filters"), "The full file releases the page and the count is of every mention")
+    require(page.inner_text("#media-feed > li >> nth=0 >> .mm-card__title") == first_title, "The full list starts with the same story as the first cards")
+    require("mention" in page.inner_text("#active-filters"), "The count is of every mention once the full list is in")
     context.close()
-    # A link with filters goes straight to the full file: the preview could not answer it.
-    requested.clear()
+    # A link with filters cannot use the first cards: they are gone at once, not left on screen.
     context = browser.new_context(viewport={"width": 1280, "height": 1000})
     page = context.new_page()
-    page.route("**/data-recent.json*", lambda route: (requested.append("recent"), route.fulfill(status=200, content_type="application/json", body=json.dumps(recent)))[1])
-    page.route("**/data.json*", lambda route: (requested.append("full"), route.fulfill(status=200, content_type="application/json", body=json.dumps(data)))[1])
-    page.goto(base + "?time=all")
-    page.wait_for_selector("#media-feed > li")
-    require("recent" not in requested, f"A link with filters does not ask for the preview: {requested}")
+    held.clear()
+    serve(page, built)
+    page.goto(base + "index.html?time=all")
+    page.wait_for_function("() => document.querySelector('#media-feed') && document.querySelector('#media-feed').children.length === 0")
+    require(not page.eval_on_selector("#content-tab-row", "e => e.inert"), "A link with filters holds nothing")
     context.close()
-    # If the full file comes first there is nothing to preview.
-    requested.clear()
+    # A page built without the first cards (npm run dev) draws everything from data.json and holds nothing.
     context = browser.new_context(viewport={"width": 1280, "height": 1000})
     page = context.new_page()
-    page.route("**/data-recent.json*", lambda route: (requested.append("recent"), route.fulfill(status=404, body=""))[1])
     page.route("**/data.json*", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(data)))
     page.goto(base)
     page.wait_for_selector("#media-feed > li")
-    page.wait_for_function("() => !document.querySelector('#filters .search-side').inert")
-    require("Loading all" not in page.inner_text("#active-filters"), "Without a preview the page is complete at once")
+    require(not page.eval_on_selector("#content-tab-row", "e => e.inert"), "Without first cards there is nothing to hold")
     context.close()
 
 
@@ -232,7 +236,7 @@ def main():
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch()
-            preview(base, browser)
+            first_cards(base, browser)
             for scheme in ("light", "dark"):
                 context = browser.new_context(color_scheme=scheme, viewport={"width": 1280, "height": 1000}, accept_downloads=True)
                 context.grant_permissions(["clipboard-read", "clipboard-write"], origin=base.rstrip("/"))

@@ -571,3 +571,11 @@
   opacity: 0.55;
   cursor: progress;
 }
+
+/* A card in the page as built has no photo (the page does not know the screen). On a wide screen it keeps the room the photo takes, so
+   the cards below do not move when the full list replaces it. */
+@media (min-width: 481px) {
+  .mm-card--image-space {
+    min-height: 11rem;
+  }
+}

@@ -1,0 +1,59 @@
+"use strict";
+
+// Run with: npm test
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { injectFirstCards, FIRST_CARDS } = require("../build/first-cards.js");
+
+const item = (n, over = {}) => ({
+  id: `i${n}`, platform: "rss", source: "Marin IJ", sourceId: "marin-ij", sourceType: "news", title: `Story ${n}`, text: `Text ${n}`,
+  url: `https://example.com/${n}`, sourceUrl: "https://example.com/", publishedAt: "2026-11-03T18:05:00.000Z", matchedMonitors: ["fire"], ...over,
+});
+const output = (items) => ({ monitors: [{ id: "fire", name: "Fire" }], items });
+const PAGE = '<p id="active-filters"><!-- first-note:start --><!-- first-note:end --></p><ul><!-- first-cards:start --><!-- first-cards:end --></ul>';
+
+test("puts the newest News and Video into the page, in order, and leaves Social out of the default list", () => {
+  const html = injectFirstCards(PAGE, output([item(1), item(2, { sourceType: "social" }), item(3, { sourceType: "video" }), item(4)]), 2);
+  assert.equal((html.match(/<li class="app-card mm-card/g) || []).length, 2);
+  assert.ok(html.indexOf("Story 1") < html.indexOf("Story 3"));
+  assert.ok(!html.includes("Story 2") && !html.includes("Story 4"));
+});
+
+test("says how many mentions are loading, with the count of what the default list holds", () => {
+  const html = injectFirstCards(PAGE, output([item(1), item(2), item(3, { sourceType: "social" })]), 1);
+  assert.ok(html.includes("Showing the newest 1 mentions. Loading all 2…"), html);
+});
+
+test("a card carries what the page's own card does: the clip box, the title link, the monitor button and the copy buttons", () => {
+  const html = injectFirstCards(PAGE, output([item(1)]));
+  for (const part of ['data-clip-id="i1"', '<h3 class="mm-card__title"><a href="https://example.com/1"', 'data-filter-monitor="fire"', ">Fire</button>", 'data-copy-item="i1"', 'class="mm-card__release" hidden']) {
+    assert.ok(html.includes(part), `missing ${part}`);
+  }
+});
+
+test("the time is Pacific time, whatever zone the build runs in", () => {
+  const html = injectFirstCards(PAGE, output([item(1)]));
+  assert.ok(html.includes(">Nov 3, 10:05 AM</time>"), html);
+});
+
+test("no photos in the page (the page does not know the screen); a card with one keeps the room for it", () => {
+  const html = injectFirstCards(PAGE, output([item(1, { image: "https://example.com/p.jpg" }), item(2)]));
+  assert.ok(!html.includes("mm-card__image"));
+  assert.equal((html.match(/mm-card--image-space/g) || []).length, 1);
+});
+
+test("text from a feed is escaped", () => {
+  const html = injectFirstCards(PAGE, output([item(1, { title: "<script>alert(1)</script>" })]));
+  assert.ok(!html.includes("<script>alert") && html.includes("&lt;script&gt;"));
+});
+
+test("running it again replaces the cards instead of adding to them, and the default is 100", () => {
+  const once = injectFirstCards(PAGE, output([item(1), item(2)]));
+  const twice = injectFirstCards(once, output([item(3)]));
+  assert.ok(!twice.includes("Story 1") && twice.includes("Story 3"));
+  assert.equal(FIRST_CARDS, 100);
+});
+
+test("a page without the markers is an error, not a silent skip", () => {
+  assert.throws(() => injectFirstCards("<ul></ul>", output([item(1)])), /markers/);
+});

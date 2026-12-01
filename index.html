@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="assets/app.css">
     <script src="vendor/marinos/marinos.js" defer></script>
     <script src="vendor/chart.min.js" defer></script>
+    <script src="assets/card.js" defer></script>
     <script src="assets/reports/core.js" defer></script>
     <script src="assets/reports/render.js" defer></script>
     <script src="assets/reports/ui.js" defer></script>
@@ -58,7 +59,7 @@
 
             <div class="mm-results-summary">
               <p class="app-help-text" id="last-updated">Loading Marin Mentions&hellip;</p>
-              <p class="app-help-text" id="active-filters" data-filter-results></p>
+              <p class="app-help-text" id="active-filters" data-filter-results><!-- first-note:start --><!-- first-note:end --></p>
             </div>
 
             <div class="action-toolbar" id="results-toolbar">
@@ -101,7 +102,7 @@
               </label>
             </div>
 
-            <ul id="media-feed" class="search-results-list" aria-label="Matching mentions"></ul>
+            <ul id="media-feed" class="search-results-list" aria-label="Matching mentions"><!-- first-cards:start --><!-- first-cards:end --></ul>
             <p id="more-row" hidden><button type="button" class="action-button" id="more-button" data-icon="chevron-down"><span id="more-label">Show more</span></button></p>
 
             <div class="mm-stats-kpis" id="stats-kpis" hidden>
