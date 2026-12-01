@@ -2666,7 +2666,7 @@ mark.search-hit {
   stroke-linejoin: round;
 }
 
-/* Marin App Shell 2.12.0: component integration only.
+/* Marin App Shell 2.12.4: component integration only.
    General visual rules come from the locked, unmodified Marin UI input. */
 marin-os-banner,
 marin-app-header,
@@ -2832,11 +2832,13 @@ marin-app-footer {
 
 /* Filter panel, narrow screens: the filter button sits beside the first element of the results (the tab row)
    instead of on a row of its own, so the button does not add a band of empty space above the page. The panel,
-   when open, takes the full row under them. */
+   when open, takes the full row under them. The button's column is reserved (2.75rem, the button's fixed size) from the start:
+   the shell draws the button after the page is on screen, and with an empty column the first row (an app's tabs) was 44px
+   wider until then and wrapped onto another line when the button arrived, pushing the list down. */
 @media (max-width: 850px) {
   .search-layout,
   .search-layout[data-filters="closed"] {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: 2.75rem minmax(0, 1fr);
     column-gap: 0.5rem;
     row-gap: 0;
   }

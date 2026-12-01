@@ -13,7 +13,7 @@ const { dropMismatchedText } = require("./text-check");
 const { filterExcludedTitles, filterExcludedTitlesBySource } = require("./exclude");
 const { stripPublisherName } = require("./attribution");
 const { buildFeeds } = require("./feeds");
-const { buildRecent } = require("./recent.js");
+const { injectFirstCards } = require("./first-cards.js");
 const { buildMonitorData } = require("./monitor-data");
 
 const PRUNE_DAYS = 60;
@@ -283,8 +283,13 @@ async function buildOnce({ previousSnapshotPath, outPath, env = process.env }) {
   if (outPath) {
     fs.mkdirSync(path.dirname(outPath), { recursive: true });
     fs.writeFileSync(outPath, JSON.stringify(output));
-    // The small file the page draws first (build/recent.js).
-    fs.writeFileSync(path.join(path.dirname(outPath), "data-recent.json"), JSON.stringify(buildRecent(output)));
+    // The newest cards go into the page as deployed, so the first screen shows before any data has loaded (build/first-cards.js).
+    // Only when the page sits beside the data (dist/): never rewrite the source index.html in the repository.
+    const deployedPage = path.join(path.dirname(outPath), "index.html");
+    if (path.resolve(path.dirname(outPath)) !== path.resolve(__dirname, "..") && fs.existsSync(deployedPage)) {
+      fs.writeFileSync(deployedPage, injectFirstCards(fs.readFileSync(deployedPage, "utf8"), output));
+      console.log("Put the newest mentions into index.html");
+    }
 
     // Static RSS feeds live next to data.json (a feeds/ sibling directory),
     // built from the same pruned item list and officialSourceIds computed

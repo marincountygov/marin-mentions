@@ -18,7 +18,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // Reports view: the report builder, toggled by #reports-toggle beside Stats. Like Stats it
     // replaces the mention list in place, and the sidebar filters choose its coverage.
     reportsView: false,
-    // True while only the newest mentions (data-recent.json) are on screen and data.json is still on its way.
+    // True while only the newest mentions built into the page are on screen and data.json is still on its way.
     preview: false,
     time: "60d",
     selectedSources: new Set(),
@@ -102,14 +102,7 @@ document.addEventListener("DOMContentLoaded", () => {
     all: null,
   };
 
-  const PLATFORM_LABELS = {
-    rss: "News",
-    "google-news": "News",
-    youtube: "YouTube",
-    bluesky: "Bluesky",
-    reddit: "Reddit",
-    nextdoor: "Nextdoor",
-  };
+  const { PLATFORM_LABELS, escapeHtml, truncate } = window.MentionsCard; // the card and its small helpers are shared with the build (assets/card.js)
 
   const SOURCE_TYPE_LABELS = {
     rss: "RSS",
@@ -138,14 +131,6 @@ document.addEventListener("DOMContentLoaded", () => {
   };
   const CONTENT_TYPE_GROUP_LABELS = { news: "News", video: "Video", social: "Social" };
   const CONTENT_TYPE_GROUP_ORDER = ["news", "video", "social"];
-
-  function escapeHtml(value) {
-    return String(value ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
 
   function announce(message) {
     if (elements.statusMessage) elements.statusMessage.textContent = message;
@@ -218,6 +203,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (elements.rssFeedStatus) elements.rssFeedStatus.textContent = reason;
     }
   }
+
 
   // Runs once, right after data.json loads (needs state.data.monitors/
   // sources to validate IDs against) and before the first render — so
@@ -309,15 +295,14 @@ document.addEventListener("DOMContentLoaded", () => {
     },
   };
 
-  // The first visit to the default list draws data-recent.json (the newest 100 mentions and what the page needs to draw itself)
-  // while data.json, which is several megabytes, downloads. A shared link with filters or another tab goes straight to the full
-  // file: the preview could not answer it.
-  function canShowPreview() {
+  // The deployed page already holds the newest 100 mentions (build/first-cards.js writes them into #media-feed), so the first
+  // screen shows before any script or data has loaded. They are the default list: a link with filters or another tab cannot use
+  // them and clears them at once. Until data.json is in, what needs every mention (filters, counts, Select all, Copy, tabs,
+  // charts) waits, dimmed and not reachable, so nothing can be answered from part of the data.
+  function canKeepFirstCards() {
     return !window.location.search && (!window.location.hash || window.location.hash === "#latest");
   }
 
-  // While the preview shows, what needs every mention (filters, counts, Select all, Copy, tabs, charts) waits, dimmed and not
-  // reachable, so nothing can be answered from part of the data.
   const PREVIEW_HOLD = "#filters .search-side, #content-tab-row, #results-toolbar, #select-all-field, #page-tabs";
   let previewDimmer = null;
   function holdForPreview(on) {
@@ -331,29 +316,15 @@ document.addEventListener("DOMContentLoaded", () => {
     if (on) previewDimmer = setTimeout(() => document.querySelectorAll(PREVIEW_HOLD).forEach((node) => node.classList.add("mm-preview-held")), 400);
   }
 
-  function showPreview(data) {
-    state.data = data;
-    state.officialSourceIds = computeOfficialSourceIds();
-    holdForPreview(true);
-    renderLastUpdated();
-    renderFeed();
+  function holdFirstCards() {
+    if (!elements.feed?.querySelector("li")) return; // the page was not built with them (npm run dev)
+    if (canKeepFirstCards()) holdForPreview(true);
+    else elements.feed.replaceChildren();
   }
 
   async function loadData({ isRefresh = false } = {}) {
     announce(isRefresh ? "Refreshing…" : "Loading Marin Mentions…");
     try {
-      // The preview comes first and the large file is requested only after the preview is on screen. Asked for together, the
-      // large file shared the connection with the preview, slowed it, and (on a slow phone) was already in when the first cards
-      // were drawn, so the first cards counted as waiting for it.
-      if (!isRefresh && canShowPreview()) {
-        const controller = new AbortController();
-        const give = setTimeout(() => controller.abort(), 4000); // a preview that does not come must not hold up the page
-        const preview = await fetch(`data-recent.json?t=${Date.now()}`, { signal: controller.signal })
-          .then((r) => (r.ok ? r.json() : null))
-          .catch(() => null);
-        clearTimeout(give);
-        if (preview?.items?.length) showPreview(preview);
-      }
       const response = await fetch(`data.json?t=${Date.now()}`);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       state.data = await response.json();
@@ -602,14 +573,6 @@ document.addEventListener("DOMContentLoaded", () => {
   // from sourceUrl (the outlet's homepage), not item.url, so Google News
   // items (whose url is a redirect page) still get the real publisher's
   // icon.
-  function faviconUrl(item) {
-    try {
-      const hostname = new URL(item.sourceUrl).hostname;
-      return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(hostname)}&sz=32`;
-    } catch {
-      return null;
-    }
-  }
 
   // Derived from data.json's sources (official: true in sources.yaml) each
   // time data loads, not hardcoded — so a future change to which sources
@@ -647,88 +610,23 @@ document.addEventListener("DOMContentLoaded", () => {
       .join("");
   }
 
-  /** Shown once a card is clipped — attributes it to the official County
-   * release it's reporting on, listed by title over the past 60 days,
-   * newest first (state.releases is already sorted that way). */
-  function renderReleaseDropdown(item) {
-    const clip = state.clippedItems.get(item.id);
-    const heading = item.title || item.text?.slice(0, 120) || item.source;
-    // The choices are written only for a clipped item: every card holding all of them made the page too large to use.
-    const options = clip ? releaseOptions(item.id, clip.releaseId) : "";
-    return (
-      `<div class="mm-card__release"${clip ? "" : " hidden"}>` +
-      `<label for="release-${escapeHtml(item.id)}">Release</label>` +
-      // A screen reader's "list all form fields" navigation mode would
-      // otherwise show many identically-labeled "Release" selects with
-      // nothing to tell them apart, so extra context is added — but not via
-      // aria-label: aria-label doesn't "supplement" a <label for>, it
-      // replaces it outright in the accessible name (that's how a control
-      // ends up with two competing label mechanisms — WAVE's "multiple form
-      // labels"). aria-describedby is the correct tool here: it adds to the
-      // accessible description without touching the name, so "Release"
-      // (from the <label>) stays the name and the heading is appended as a
-      // description instead.
-      `<span class="visually-hidden" id="release-desc-${escapeHtml(item.id)}">for: ${escapeHtml(heading)}</span>` +
-      `<select id="release-${escapeHtml(item.id)}" data-release-for="${escapeHtml(item.id)}" aria-describedby="release-desc-${escapeHtml(item.id)}">` +
-      `<option value="">None</option>${options}</select>` +
-      `</div>`
-    );
-  }
-
   // A phone shows each card's photo across the full width, and the photos are other sites' full-size images (a card's
   // first two were 1.1 MB and 0.8 MB). Phones get cards without them; wider screens keep them.
   const phoneScreen = window.matchMedia("(max-width: 480px)");
   phoneScreen.addEventListener("change", () => renderFeed());
 
-  function renderCard(item) {
-    const date = new Date(item.publishedAt);
-    const heading = item.title || item.text?.slice(0, 120) || item.source;
-    const showSeparateSnippet = item.title && item.text;
-    const favicon = faviconUrl(item);
-    const clipped = state.clippedItems.has(item.id);
+  // One function draws a card here and in the build, which puts the first cards into the deployed page (assets/card.js).
+  const renderCard = window.MentionsCard.createCardRenderer({
+    monitorName: (id) => state.data.monitors.find((m) => m.id === id)?.name,
+    clipOf: (id) => state.clippedItems.get(id),
+    releaseOptionsFor: (item, clip) => releaseOptions(item.id, clip.releaseId),
+    formatTime: (date) => ({
+      text: date.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }),
+      title: date.toLocaleString(),
+    }),
+    showImages: () => !phoneScreen.matches,
+  });
 
-    return (
-      `<li class="app-card mm-card">` +
-      `<span class="mm-card__select">` +
-      // Includes the heading, not just "Clip this mention" — the checkbox
-      // comes before the heading in reading order, so a generic label
-      // would announce identically for every card with no way to tell
-      // which story it's for without navigating past it first.
-      `<label class="visually-hidden" for="clip-${escapeHtml(item.id)}">Clip: ${escapeHtml(heading)}</label>` +
-      `<input type="checkbox" id="clip-${escapeHtml(item.id)}" data-clip-id="${escapeHtml(item.id)}"${clipped ? " checked" : ""}>` +
-      `</span>` +
-      (item.image && !phoneScreen.matches ? `<img class="mm-card__image" src="${escapeHtml(item.image)}" alt="" loading="lazy">` : "") +
-      `<div class="mm-card__body">` +
-      `<div class="mm-card__meta">` +
-      `<span class="app-badge">${escapeHtml(PLATFORM_LABELS[item.platform] || item.platform)}</span>` +
-      `</div>` +
-      `<h3 class="mm-card__title">` +
-      `<a href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer">${escapeHtml(heading)}</a></h3>` +
-      `<p class="mm-card__byline">` +
-      `<time datetime="${date.toISOString()}" title="${escapeHtml(date.toLocaleString())}">${escapeHtml(
-        date.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
-      )}</time>` +
-      ` — ` +
-      (favicon ? `<img class="mm-card__favicon" src="${escapeHtml(favicon)}" alt="" loading="lazy">` : "") +
-      `<span class="mm-card__source">${
-        item.sourceUrl
-          ? `<a href="${escapeHtml(item.sourceUrl)}" target="_blank" rel="noreferrer">${escapeHtml(item.source)}</a>`
-          : escapeHtml(item.source)
-      }</span>` +
-      `</p>` +
-      (showSeparateSnippet ? `<p class="mm-card__text">${escapeHtml(truncate(item.text, 220))}</p>` : "") +
-      renderMonitorBadges(item.matchedMonitors) +
-      renderCopyButtons(item, heading) +
-      renderReleaseDropdown(item) +
-      `</div>` +
-      `</li>`
-    );
-  }
-
-  function truncate(text, max) {
-    if (!text || text.length <= max) return text || "";
-    return `${text.slice(0, max).trim()}…`;
-  }
 
   // forReports leaves out the Time and content-type parts: Reports uses its own dates and type tabs.
   function describeActiveFilters(forReports = false) {
@@ -804,16 +702,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function renderFeed() {
     if (!state.data || !elements.feed) return;
-    if (state.preview) {
-      // Only the newest mentions are here: say so, and show no count, no facet counts and no charts that would be wrong.
-      const items = state.data.items;
-      state.lastFilteredItems = items;
-      const note = `Showing the newest ${items.length} mentions. Loading all ${Number(state.data.totalItems || items.length).toLocaleString("en-US")}…`;
-      elements.activeFilters?.replaceChildren(note);
-      elements.feed.innerHTML = items.slice(0, PAGE).map(renderCard).join("");
-      renderMoreButton(items.length);
-      return;
-    }
     const items = state.data.items.filter(matchesFilters);
     state.lastFilteredItems = items;
 
@@ -1073,15 +961,6 @@ document.addEventListener("DOMContentLoaded", () => {
   /** A card's matched-monitor badges — each one a button that jumps the
    * sidebar filter to just that monitor, so clicking "Marin County
    * Sheriff" on a card shows every other mention that monitor caught. */
-  function renderMonitorBadges(matchedMonitorIds) {
-    if (!matchedMonitorIds?.length) return "";
-    return `<div class="mm-terms">${matchedMonitorIds
-      .map((id) => {
-        const monitor = state.data.monitors.find((m) => m.id === id);
-        return `<button type="button" class="mm-term mm-term--button" data-button-kind="content" data-filter-monitor="${escapeHtml(id)}">${escapeHtml(monitor?.name || id)}</button>`;
-      })
-      .join("")}</div>`;
-  }
 
   /** Two small icon-only buttons below each card's monitor badges: copy this
    * one item's own contents (left, clipboard icon), and copy its own URL
@@ -1092,25 +971,6 @@ document.addEventListener("DOMContentLoaded", () => {
    * rich-text copy handler for paste compatibility (explained below), with
    * buildItemTextBlock()/buildItemHtmlBlock() supplying the same per-item
    * format used by the main toolbar's digest Copy button. */
-  function renderCopyButtons(item, heading) {
-    return (
-      `<div class="mm-card__copy-actions"><div class="action-group" role="group" aria-label="Actions: ${escapeHtml(heading)}">` +
-      // data-copy-item (not data-copy-value/data-copy-html) — this button
-      // is wired up by its own dedicated listener below, via
-      // copyItemContentsToClipboard(), so it can drive its own checkmark and
-      // fall back to the manual-copy box. It copies through the shell's
-      // marinCopyRich, which keeps the article title's link.
-      `<button type="button" class="copy-button" data-copy-item="${escapeHtml(item.id)}" aria-label="Copy article: ${escapeHtml(heading)}">` +
-      `<svg class="copy-icon" aria-hidden="true" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>` +
-      `<svg class="copy-check-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>` +
-      `</button>` +
-      `<button type="button" class="copy-button" data-copy-value="${escapeHtml(item.url)}" data-copy-announce="Copied link to clipboard." aria-label="Copy link to: ${escapeHtml(heading)}">` +
-      `<svg class="copy-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>` +
-      `<svg class="copy-check-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>` +
-      `</button>` +
-      `</div></div>`
-    );
-  }
 
   /** Set the sidebar filter to exactly one monitor (replacing whatever was
    * selected), used by clicking a monitor badge on a card. Syncs the
@@ -2202,5 +2062,6 @@ document.addEventListener("DOMContentLoaded", () => {
   scrollToTopOnTabClick(document.querySelector("#app-nav"));
   scrollToTopOnTabClick(pageTabs);
 
+  holdFirstCards();
   loadData();
 });
