@@ -319,12 +319,16 @@ document.addEventListener("DOMContentLoaded", () => {
   // While the preview shows, what needs every mention (filters, counts, Select all, Copy, tabs, charts) waits, dimmed and not
   // reachable, so nothing can be answered from part of the data.
   const PREVIEW_HOLD = "#filters .search-side, #content-tab-row, #results-toolbar, #select-all-field, #page-tabs";
+  let previewDimmer = null;
   function holdForPreview(on) {
     state.preview = on;
+    clearTimeout(previewDimmer);
     document.querySelectorAll(PREVIEW_HOLD).forEach((node) => {
       node.inert = on;
-      node.classList.toggle("mm-preview-held", on);
+      if (!on) node.classList.remove("mm-preview-held");
     });
+    // Dimmed only if the full file takes a moment, so a fast connection does not flicker.
+    if (on) previewDimmer = setTimeout(() => document.querySelectorAll(PREVIEW_HOLD).forEach((node) => node.classList.add("mm-preview-held")), 400);
   }
 
   function showPreview(data) {
@@ -338,18 +342,21 @@ document.addEventListener("DOMContentLoaded", () => {
   async function loadData({ isRefresh = false } = {}) {
     announce(isRefresh ? "Refreshing…" : "Loading Marin Mentions…");
     try {
-      const fullData = fetch(`data.json?t=${Date.now()}`).then((response) => {
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return response.json();
-      });
-      fullData.catch(() => {}); // an error is handled below, once the preview (if any) has had its chance
+      // The preview comes first and the large file is requested only after the preview is on screen. Asked for together, the
+      // large file shared the connection with the preview, slowed it, and (on a slow phone) was already in when the first cards
+      // were drawn, so the first cards counted as waiting for it.
       if (!isRefresh && canShowPreview()) {
-        const preview = fetch(`data-recent.json?t=${Date.now()}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-        // Whichever comes first: if the full file wins there is nothing to preview.
-        const first = await Promise.race([preview, fullData.then(() => null, () => null)]);
-        if (first?.items?.length) showPreview(first);
+        const controller = new AbortController();
+        const give = setTimeout(() => controller.abort(), 4000); // a preview that does not come must not hold up the page
+        const preview = await fetch(`data-recent.json?t=${Date.now()}`, { signal: controller.signal })
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null);
+        clearTimeout(give);
+        if (preview?.items?.length) showPreview(preview);
       }
-      state.data = await fullData;
+      const response = await fetch(`data.json?t=${Date.now()}`);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      state.data = await response.json();
       holdForPreview(false);
       state.officialSourceIds = computeOfficialSourceIds();
       state.releases = computeReleases();
