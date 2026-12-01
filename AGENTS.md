@@ -27,6 +27,8 @@ This departs from `marin-app-template`'s default (a static site with no build st
 - `assets/app.js` / `assets/app.css` — the console, Sources page, Monitors page, and Stats page, all driven by the one `data.json`. `vendor/marinos/marinos.js`'s hash-based tab logic (`data-tab-section`) handles which section shows.
 - `vendor/chart.min.js` - the app-specific Chart.js bundle used by Stats, outside the App Shell-managed files. Preserve its reviewed version and `vendor/CHART_LICENSE.md`; do not replace it as part of a shell update or load it from a CDN.
 
+- Keep the page small. The list is drawn 100 items at a time (`PAGE` in `assets/app.js`, "Show more"), and a card's Release menu gets its choices only when the item is clipped. Drawing every item with every choice made 168,000 elements, froze phones for seconds and stopped PageSpeed from scoring the app. The count, Select all, Copy and CSV still work on every match.
+
 ## App Shell ownership
 
 - `vendor/marinos/` is the generated App Shell distribution. Its `manifest.json` records the version, hashes, and managed font/icon companions. `marin.yml` must declare the same version in `platform.shell`.

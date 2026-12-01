@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import json
 from pathlib import Path
 import sys
 from threading import Thread
@@ -33,6 +34,27 @@ def require(condition, message):
 
 def mentions(page):
     return page.locator("#media-feed > li").count()
+
+
+def batches(base, page):
+    """A long list is drawn a batch at a time, and a release menu holds its choices only once its story is clipped."""
+    data = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    first = next(item for item in data["items"] if item["sourceType"] == "news")
+    data["items"] = [{**first, "id": f"many-{n}", "url": f"https://example.org/{n}", "title": f"Story {n}"} for n in range(250)]
+    page.route("**/data.json*", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(data)))
+    page.goto(base + "?time=all")
+    page.wait_for_selector("#media-feed > li")
+    require(mentions(page) == 100, f"The first batch is 100: {mentions(page)}")
+    require("250 mentions" in page.inner_text("#active-filters"), "The count is of every match")
+    require(page.inner_text("#more-button").strip() == "Show more (100 of 150 left)", page.inner_text("#more-button"))
+    require(page.locator("#more-button svg").count() == 1, "The button keeps its icon")
+    page.click("#more-button")
+    page.click("#more-button")
+    require(mentions(page) == 250 and not page.is_visible("#more-button"), "Show more reaches the last story, then goes")
+    require(page.evaluate("document.activeElement.textContent") == "Story 200", "Focus moves to the first story of the last batch")
+    page.check("#select-all-checkbox")
+    require(page.locator("#media-feed [data-clip-id]:checked").count() == 250, "Select all keeps the batches open and clips every match")
+    page.unroute("**/data.json*")
 
 
 def run(base, page):
@@ -144,6 +166,7 @@ def main():
                 page.on("pageerror", lambda e: problems.append(str(e)))
                 page.on("console", lambda m: problems.append(m.text) if m.type == "error" and "lighthouse" not in m.text and "localhost:8935" not in m.text else None)
                 run(base, page)
+                batches(base, page)
                 context.close()
             browser.close()
     finally:
