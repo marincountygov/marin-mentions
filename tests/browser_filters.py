@@ -78,7 +78,8 @@ def first_cards(base, browser):
         page.route("**/index.html", lambda route: route.fulfill(status=200, content_type="text/html", body=html))
         page.route("**/data.json*", lambda route: held.append(route))
 
-    context = browser.new_context(viewport={"width": 1280, "height": 1000})
+    # A phone width: the built cards have no photos, so a phone keeps them as they are; a wide screen draws the photos in.
+    context = browser.new_context(viewport={"width": 390, "height": 900})
     page = context.new_page()
     serve(page, built)
     page.goto(base + "index.html")
@@ -90,12 +91,15 @@ def first_cards(base, browser):
     for selector in ("#filters .search-side", "#content-tab-row", "#results-toolbar", "#select-all-field", "#page-tabs"):
         require(page.eval_on_selector(selector, "e => e.inert") is True, f"{selector} is held until the full list is in")
     require(page.locator("#media-feed .mm-card__title a").first.is_enabled(), "A story can still be opened from the first cards")
+    page.evaluate("() => { window.firstCardsBefore = Array.from(document.querySelectorAll('#media-feed > li')); }")
     while not held:
         page.wait_for_timeout(50)
     held.pop().fulfill(status=200, content_type="application/json", body=json.dumps(data))
     page.wait_for_function("() => !document.querySelector('#filters .search-side').inert")
     page.wait_for_function("() => !document.querySelector('#active-filters').textContent.includes('Loading all')")
     require(page.inner_text("#media-feed > li >> nth=0 >> .mm-card__title") == first_title, "The full list starts with the same story as the first cards")
+    require(page.evaluate("() => window.firstCardsBefore.every((card, i) => document.querySelectorAll('#media-feed > li')[i] === card)"),
+            "The first cards stay on the page when the full list arrives, so they are not drawn a second time (a second largest paint)")
     require("mention" in page.inner_text("#active-filters"), "The count is of every mention once the full list is in")
     context.close()
     # A link with filters cannot use the first cards: they are gone at once, not left on screen.

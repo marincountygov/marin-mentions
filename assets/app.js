@@ -700,6 +700,28 @@ document.addEventListener("DOMContentLoaded", () => {
     if (elements.moreRow?.hidden) elements.feed.children[from]?.querySelector(".mm-card__title a")?.focus();
   }
 
+  /** Draws the cards, keeping the ones already on the page that are the same. The first cards are written into the page
+   * when it is built; drawing them again when the full data arrives would count as a new largest paint, seconds later. */
+  function setFeedCards(cards) {
+    const feed = elements.feed;
+    const template = document.createElement("template");
+    const existing = Array.from(feed.children);
+    let keep = 0;
+    while (keep < existing.length && keep < cards.length) {
+      template.innerHTML = cards[keep];
+      // The shell adds attributes to a card's icons once the page is up, so compare what a reader sees: the words and the story's link.
+      const next = template.content.firstElementChild;
+      const link = (card) => card?.querySelector(".mm-card__title a")?.getAttribute("href");
+      const picked = (card, live) => { const box = card?.querySelector("input[data-clip-id]"); return live ? box?.checked : box?.hasAttribute("checked"); };
+      if (!next || next.textContent !== existing[keep].textContent || link(next) !== link(existing[keep])
+        || picked(next, false) !== picked(existing[keep], true)
+        || Boolean(next.querySelector("img.mm-card__image")) !== Boolean(existing[keep].querySelector("img.mm-card__image"))) break;
+      keep += 1;
+    }
+    existing.slice(keep).forEach((node) => node.remove());
+    feed.insertAdjacentHTML("beforeend", cards.slice(keep).join(""));
+  }
+
   function renderFeed() {
     if (!state.data || !elements.feed) return;
     const items = state.data.items.filter(matchesFilters);
@@ -734,9 +756,8 @@ document.addEventListener("DOMContentLoaded", () => {
       state.shownFor = chosen;
       state.shown = PAGE;
     }
-    elements.feed.innerHTML = items.length
-      ? items.slice(0, state.shown).map(renderCard).join("")
-      : '<li class="app-empty">No mentions match the current filters.</li>';
+    if (items.length) setFeedCards(items.slice(0, state.shown).map(renderCard));
+    else elements.feed.innerHTML = '<li class="app-empty">No mentions match the current filters.</li>';
     renderMoreButton(items.length);
 
     syncSelectAllCheckbox(items);
