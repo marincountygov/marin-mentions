@@ -713,9 +713,18 @@ document.addEventListener("DOMContentLoaded", () => {
       const next = template.content.firstElementChild;
       const link = (card) => card?.querySelector(".mm-card__title a")?.getAttribute("href");
       const picked = (card, live) => { const box = card?.querySelector("input[data-clip-id]"); return live ? box?.checked : box?.hasAttribute("checked"); };
-      if (!next || next.textContent !== existing[keep].textContent || link(next) !== link(existing[keep])
+      // The built cards give the time in Pacific time and the page gives it in the visitor's, so the time is set apart.
+      const time = (card) => card?.querySelector("time");
+      const words = (card) => card.textContent.replace(time(card)?.textContent ?? "", "");
+      if (!next || words(next) !== words(existing[keep]) || link(next) !== link(existing[keep])
         || picked(next, false) !== picked(existing[keep], true)
         || Boolean(next.querySelector("img.mm-card__image")) !== Boolean(existing[keep].querySelector("img.mm-card__image"))) break;
+      // Same story: show the time in the visitor's own zone.
+      const kept = time(existing[keep]);
+      if (kept) {
+        kept.textContent = time(next).textContent;
+        kept.title = time(next).title;
+      }
       keep += 1;
     }
     existing.slice(keep).forEach((node) => node.remove());
