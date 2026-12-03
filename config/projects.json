@@ -6,6 +6,7 @@
     "An id is permanent. Never reuse or rename an id.",
     "links.code is the value Marin Links sends in a link. It is permanent: never change, reuse, or renumber a code. links.legacy lists older values that mean the same project.",
     "An entry only appears in the apps it names: links for Marin Links, pulse for Marin Pulse, reach for Marin Reach, mentions for Marin Mentions. mentions.include lists the phrases Marin Mentions watches for. A project needs no details to show up.",
+    "owner is the @id of the organization that runs the project (output/organizations.jsonld). Marin Pulse links the project and that organization to each other.",
     "The order of this list does not matter. Each app sorts as it needs to."
   ],
   "projects": [
@@ -22,6 +23,7 @@
     {
       "id": "envision-marin",
       "name": "Envision Marin",
+      "owner": "https://marincountygov.github.io/marin-data/id/organization/county-executive",
       "pulse": true,
       "links": { "code": "cmp-01", "legacy": ["envision_marin"] },
       "reach": true,
@@ -30,6 +32,7 @@
     {
       "id": "tam-junction-placemaking",
       "name": "Tam Junction Placemaking",
+      "owner": "https://marincountygov.github.io/marin-data/id/organization/cda",
       "pulse": true,
       "links": { "code": "cmp-03", "legacy": [] },
       "reach": true,
@@ -43,6 +46,7 @@
     {
       "id": "west-marin-visioning",
       "name": "West Marin Visioning",
+      "owner": "https://marincountygov.github.io/marin-data/id/organization/cda",
       "pulse": true,
       "links": { "code": "cmp-04", "legacy": [] },
       "reach": true,
