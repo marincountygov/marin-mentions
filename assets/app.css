@@ -142,13 +142,6 @@
   color: var(--app-accent);
 }
 
-/* .app-badge comes from the vendored vendor/marinos/marinos.css bundle
-   (font-weight: 700 there) — override it just for the card's badge rather
-   than editing that vendored file. */
-.mm-card__meta .app-badge {
-  font-weight: 400;
-}
-
 .mm-card__favicon {
   width: 1rem;
   height: 1rem;

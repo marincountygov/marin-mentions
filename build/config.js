@@ -192,4 +192,11 @@ function loadExcludedTitles() {
   return raw.excludeTitles || [];
 }
 
-module.exports = { loadSources, loadMonitors, loadProjectMonitors, loadPlaces, loadPeople, loadDataMonitors, monitorsFromRows, loadDataFor, loadFacets, groupMonitors, loadContext, loadExcludedTitles };
+function loadExcludedSites() {
+  const file = path.join(CONFIG_DIR, "exclude.yaml");
+  if (!fs.existsSync(file)) return [];
+  const raw = yaml.load(fs.readFileSync(file, "utf8")) || {};
+  return raw.excludeSites || [];
+}
+
+module.exports = { loadSources, loadMonitors, loadProjectMonitors, loadPlaces, loadPeople, loadDataMonitors, monitorsFromRows, loadDataFor, loadFacets, groupMonitors, loadContext, loadExcludedTitles, loadExcludedSites };

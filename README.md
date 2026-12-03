@@ -12,7 +12,7 @@ A live, stateless media-monitoring console for the San Francisco Bay Area, prior
 
 Every ~10–15 minutes, a scheduled build:
 
-1. Fetches every enabled source in `config/sources.yaml` (direct RSS, Google News RSS, YouTube, Bluesky, Reddit — Nextdoor is disabled, no activation path).
+1. Fetches every enabled source in `config/sources.yaml` (direct RSS, Google News RSS, YouTube, Bluesky — Nextdoor is disabled, no activation path).
 2. Normalizes results into a common shape (see "Common media shape" below).
 3. Matches them against what the County data says to watch for: the names and search hints of the places, organizations, people, facilities, events, services and topics in marin-data (copied into `config/`), plus the shared list of projects. `config/monitors.yaml` holds only an entry for something marin-data does not describe, and is empty now. Matching is case-insensitive. A district is also matched by the places in it, and a department by its divisions, so choosing a district or a department in the filter finds what its places or divisions caught too.
 4. Deduplicates, preferring a direct publisher result over a Google News result for the same story.
@@ -51,7 +51,7 @@ How to make a report (the four steps follow the buttons at the top of Reports):
 config/sources.yaml, config/monitors.yaml
               |
               v
-build/connectors/*.js  (rss, google-news, youtube, bluesky, reddit*, nextdoor*)
+build/connectors/*.js  (rss, google-news, youtube, bluesky, nextdoor*)
               |
               v
 build/normalize.js  ->  build/match.js  ->  build/dedupe.js
@@ -66,7 +66,7 @@ build/normalize.js  ->  build/match.js  ->  build/dedupe.js
        assets/app.js fetches data.json and renders the console
 ```
 
-\* disabled by default; see "Reddit" and "Nextdoor" below.
+\* disabled by default; see "Nextdoor" below.
 
 ## Monitor data files
 
@@ -145,16 +145,6 @@ Run `npm run report:bluesky` to see how many posts the rules remove and which te
 
 This is still read-only and still not OAuth — an App Password only grants the same access a logged-in session has, nothing about posting or interactions.
 
-### Reddit
-
-Enabled in `config/sources.yaml`, scoped to `r/bayarea`, `r/sanfrancisco`, `r/Marin`, `r/oakland`, `r/berkeley`, `r/SanJose`, `r/Novato`, `r/MillValley`, `r/SanRafael` (see `build/connectors/reddit.js`). No credentials, no OAuth app, no bot account.
-
-Reddit's Data API now requires going through a manual, approval-gated request process (a November 2025 policy change) — self-service OAuth app access is closed, and small non-commercial projects have real odds of rejection or no response at all. Rather than go through that, this connector reads Reddit's own public per-subreddit Atom feeds directly: `/new/.rss` (posts) and `/comments/.rss` (comments), combined across all six subreddits in one request each via Reddit's `r/a+b+c` multi-subreddit syntax, `?limit=100` for a full page per request. `build/match.js` does the real include/exclude keyword filtering against each entry's title/text afterward, same as every other connector — no per-term querying needed.
-
-A post's Atom `<id>` is `t3_<id>`; a comment's is `t1_<id>`, and its permalink always contains the parent post's id (`/r/<sub>/comments/<postId>/<slug>/<commentId>/`) even when that post itself has aged out of the current `/new/.rss` window — this connector derives each comment's `redditPostId` from the permalink rather than assuming any fixed ID length or format, since Reddit lengthened and randomized comment IDs in May 2026.
-
-Reddit's anonymous feed endpoints rate-limit hard and immediately (confirmed live: `x-ratelimit-remaining` hits `0.0` after a single request, with `x-ratelimit-reset` varying too much to hardcode a delay — a flat 20s produced a real `429` in testing). The two requests per refresh (posts, then comments) wait however long Reddit's own `x-ratelimit-reset` header says, clamped between 20-60s.
-
 ### Nextdoor
 
 Disabled, with no activation path. Nextdoor has no public, self-serve API for searching or reading neighborhood post content — its published developer surfaces (Creator/Ads API, Local Deals API) cover advertising and business listings, not keyword monitoring of resident posts. `build/connectors/nextdoor.js` is a stub that throws a clear error if ever called. Activating this connector for real would require a partner/approval relationship with Nextdoor granting content read access; there's no self-serve path to check periodically.
@@ -223,7 +213,7 @@ MediaItem = {
   id, platform, source, sourceId, sourceType ("news"|"video"|"social"),
   title?, text?, author?, handle?, url, image?,
   publishedAt, matchedTerms: [], matchedMonitors: [],
-  sourceMethod ("rss"|"google-news"|"youtube"|"bluesky"|"reddit"|"nextdoor"),
+  sourceMethod ("rss"|"google-news"|"youtube"|"bluesky"|"nextdoor"),
   engagement?: { likes, reposts, replies },
 }
 ```
@@ -249,7 +239,6 @@ Set these as GitHub Actions repository secrets (Settings → Secrets and variabl
 | Variable | Required for | Notes |
 |---|---|---|
 | `YOUTUBE_API_KEY` | YouTube connector | Get one from the Google Cloud Console (YouTube Data API v3, free quota). |
-| `REDDIT_CLIENT_ID` / `REDDIT_CLIENT_SECRET` | Reddit connector | Reddit is enabled by default in `sources.yaml`; without these it just shows `error` on `/sources`. Create an OAuth app at reddit.com/prefs/apps. |
 
 See `.env.example` for local development.
 
@@ -282,4 +271,4 @@ Marin Mentions follows the [MarinOS security standard](https://github.com/marinc
 
 ## Roadmap
 
-This ships Phase 1 (foundation) and Phase 2 (RSS + Google News + matching + dedup + UI) of the original implementation plan, plus a working-but-unverified-in-production Phase 3 (YouTube, Bluesky — both need real credentials/traffic to fully confirm). Not yet done: researched YouTube channel IDs for channel-based monitoring, Sources/Monitors page polish, story clustering, and Reddit activation (code exists, disabled by default).
+This ships Phase 1 (foundation) and Phase 2 (RSS + Google News + matching + dedup + UI) of the original implementation plan, plus a working-but-unverified-in-production Phase 3 (YouTube, Bluesky — both need real credentials/traffic to fully confirm). Not yet done: researched YouTube channel IDs for channel-based monitoring, Sources/Monitors page polish, and story clustering.

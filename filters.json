@@ -13,7 +13,7 @@
       "type": "select",
       "id": "time",
       "label": "Time ranges",
-      "default": "60d",
+      "default": "24h",
       "options": {
         "values": [
           {

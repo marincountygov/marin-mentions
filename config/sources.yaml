@@ -1,6 +1,6 @@
 # Source configuration for marin-mentions.
 #
-# type: "rss" | "google-news" | "youtube" | "youtube-rss" | "bluesky" | "reddit" | "nextdoor"
+# type: "rss" | "google-news" | "youtube" | "youtube-rss" | "bluesky" | "nextdoor"
 #
 # "youtube" = keyword search via the YouTube Data API (needs YOUTUBE_API_KEY,
 # costs quota). "youtube-rss" = a channel's own free Atom feed at
@@ -853,23 +853,6 @@ sources:
       The account's own posts via getAuthorFeed, not the keyword search
       every other Bluesky item goes through — see
       build/connectors/bluesky-author.js.
-
-  - id: reddit
-    name: Reddit
-    type: reddit
-    region: bay-area
-    enabled: true
-    costCategory: free-with-limits
-    note: >-
-      Covers r/bayarea, r/sanfrancisco, r/Marin, r/oakland, r/berkeley,
-      r/SanJose, r/Novato, r/MillValley, r/SanRafael (see
-      build/connectors/reddit.js). Pulls from Reddit's public per-subreddit
-      Atom feeds (combined via r/a+b+c syntax), not the OAuth Data API — no
-      credentials needed, sidesteps Reddit's Nov 2025 approval-gated API
-      access policy entirely. Two requests per refresh (posts, comments),
-      adaptively paced off Reddit's own x-ratelimit-reset header to stay
-      clear of its tight anonymous rate limit. See README.md "Reddit"
-      section.
 
   # Hidden for now (not just disabled) — was still showing up in the Sources
   # sidebar and /sources page labeled "Disabled," which was just clutter

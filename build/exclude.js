@@ -35,4 +35,32 @@ function filterExcludedTitlesBySource(items, sources) {
   });
 }
 
-module.exports = { filterExcludedTitles, filterExcludedTitlesBySource };
+/**
+ * Drops items from a site in config/exclude.yaml's `excludeSites` (a domain such as "maxpreps.com"). Matches the story's
+ * link, the outlet's home page, or the outlet's name with the dot part left off ("MaxPreps"), since Google News links
+ * point to Google and only the outlet name says where the story came from.
+ */
+function hostOf(url) {
+  try {
+    return new URL(url).hostname.toLowerCase().replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}
+
+function filterExcludedSites(items, sites) {
+  const domains = (sites || []).map((s) => String(s).trim().toLowerCase().replace(/^www\./, "")).filter(Boolean);
+  if (domains.length === 0) return items;
+  const names = new Set(domains.map((d) => d.split(".")[0]));
+  const onSite = (url) => {
+    const host = hostOf(url);
+    return host && domains.some((d) => host === d || host.endsWith(`.${d}`));
+  };
+  return items.filter((item) => {
+    if (onSite(item.url) || onSite(item.sourceUrl)) return false;
+    const name = String(item.source || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    return !names.has(name);
+  });
+}
+
+module.exports = { filterExcludedTitles, filterExcludedTitlesBySource, filterExcludedSites };

@@ -27,6 +27,8 @@ excludeTitles:
   - Boys tennis
   - Girls golf
   - Boys golf
+  - Girls varsity
+  - Boys varsity
   - Girls soccer
   - Boys soccer
   - Girls basketball
@@ -49,3 +51,9 @@ excludeTitles:
   - Football roundup
   - Barry Tompkins:
   - Kurtenbach:
+
+# Posts from these sites are left out too, matched by the story's link, the
+# outlet's home page or the outlet's name (Google News links point to Google,
+# so the name catches those).
+excludeSites:
+  - maxpreps.com

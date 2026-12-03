@@ -3,25 +3,43 @@
 as /data.json, so it needs no live data and no network. Run: python3 tests/browser_filters.py"""
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import subprocess
 from pathlib import Path
 import sys
+import tempfile
 from threading import Thread
 
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-FIXTURE = ROOT / "tests" / "fixtures" / "data.json"  # served as /data.json
+FIXTURE = ROOT / "tests" / "fixtures" / "data.json"
+
+def fresh_fixture() -> Path:
+    """The fixture with its dates moved up to now, so the default time range (past 24 hours) has mentions in it."""
+    data = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    parse = lambda text: datetime.fromisoformat(text.replace("Z", "+00:00"))
+    shift = datetime.now(timezone.utc) - max(parse(item["publishedAt"]) for item in data["items"])
+    stamp = lambda when: when.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    data["generatedAt"] = stamp(datetime.now(timezone.utc))
+    for item in data["items"]:
+        item["publishedAt"] = stamp(parse(item["publishedAt"]) + shift)
+    path = Path(tempfile.mkdtemp()) / "data.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    return path
+
+
+SERVED = fresh_fixture()  # served as /data.json
 LOOK = "el => { const c = getComputedStyle(el); return [c.borderTopWidth, c.borderTopColor, c.borderRadius]; }"
 
 
 class Handler(SimpleHTTPRequestHandler):
     def translate_path(self, path):
         if path.split("?", 1)[0] == "/data.json":
-            return str(FIXTURE)
+            return str(SERVED)
         return super().translate_path(path)
 
     def log_message(self, *args):
@@ -39,7 +57,7 @@ def mentions(page):
 
 def batches(base, page):
     """A long list is drawn a batch at a time, and a release menu holds its choices only once its story is clipped."""
-    data = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    data = json.loads(SERVED.read_text(encoding="utf-8"))
     first = next(item for item in data["items"] if item["sourceType"] == "news")
     data["items"] = [{**first, "id": f"many-{n}", "url": f"https://example.org/{n}", "title": f"Story {n}"} for n in range(250)]
     page.route("**/data.json*", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(data)))
@@ -61,7 +79,7 @@ def batches(base, page):
 def first_cards_page() -> str:
     """index.html as the build deploys it: the newest cards already in the page (build/first-cards.js)."""
     script = ("const fs=require('fs');const {injectFirstCards}=require('./build/first-cards.js');"
-              "const data=JSON.parse(fs.readFileSync('tests/fixtures/data.json','utf8'));"
+              f"const data=JSON.parse(fs.readFileSync({json.dumps(str(SERVED))},'utf8'));"
               "process.stdout.write(injectFirstCards(fs.readFileSync('index.html','utf8'),data));")
     return subprocess.run(["node", "-e", script], cwd=ROOT, capture_output=True, text=True, check=True).stdout
 
@@ -69,8 +87,10 @@ def first_cards_page() -> str:
 def first_cards(base, browser):
     """The newest mentions are in the page before any data has loaded; what needs every mention waits, and a link with filters, or a
     page built without them, has none."""
-    data = json.loads(FIXTURE.read_text(encoding="utf-8"))
-    news = [item for item in data["items"] if item["sourceType"] != "social"]
+    data = json.loads(SERVED.read_text(encoding="utf-8"))
+    since = datetime.now(timezone.utc).timestamp() - 24 * 60 * 60
+    news = [item for item in data["items"] if item["sourceType"] != "social"
+            and datetime.fromisoformat(item["publishedAt"].replace("Z", "+00:00")).timestamp() >= since]
     built = first_cards_page()
     held = []
 

@@ -3,8 +3,8 @@
 // Run with: npm test
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { filterExcludedTitles, filterExcludedTitlesBySource } = require("../build/exclude");
-const { loadExcludedTitles } = require("../build/config");
+const { filterExcludedTitles, filterExcludedTitlesBySource, filterExcludedSites } = require("../build/exclude");
+const { loadExcludedTitles, loadExcludedSites } = require("../build/config");
 
 test("drops a Sports in Marin title and keeps others", () => {
   const items = [
@@ -67,4 +67,19 @@ test("with no per-source phrases every story is kept", () => {
   const items = [{ id: "a", sourceId: "x", title: "49ers" }];
   assert.equal(filterExcludedTitlesBySource(items, [{ id: "x" }]).length, 1);
   assert.equal(filterExcludedTitlesBySource(items, undefined).length, 1);
+});
+
+test("the config drops MaxPreps posts by link, outlet home page or outlet name", () => {
+  const items = [
+    { id: "a", title: "Analy Girls Varsity Soccer @ San Marin", url: "https://www.maxpreps.com/ca/soccer/girls/match/x/" },
+    { id: "b", title: "Game recap", url: "https://news.google.com/rss/articles/abc", source: "MaxPreps" },
+    { id: "c", title: "Game recap", url: "https://news.google.com/rss/articles/def", sourceUrl: "https://www.maxpreps.com" },
+    { id: "d", title: "Board approves budget", url: "https://www.marinij.com/story", source: "Marin IJ" },
+  ];
+  assert.deepEqual(filterExcludedSites(items, loadExcludedSites()).map((i) => i.id), ["d"]);
+});
+
+test("the config drops varsity game titles", () => {
+  const kept = filterExcludedTitles([{ id: "a", title: "Analy Girls Varsity Soccer @ San Marin" }], loadExcludedTitles());
+  assert.equal(kept.length, 0);
 });

@@ -5,7 +5,6 @@ const { fetchGoogleNewsSource } = require("./google-news");
 const { fetchYoutubeSource, fetchYoutubeChannelRssSource } = require("./youtube");
 const { fetchBlueskySource } = require("./bluesky");
 const { fetchBlueskyAuthorSource } = require("./bluesky-author");
-const { fetchRedditSource } = require("./reddit");
 const { fetchNextdoorSource } = require("./nextdoor");
 
 const DEFAULT_REFRESH_MINUTES = {
@@ -15,7 +14,6 @@ const DEFAULT_REFRESH_MINUTES = {
   "youtube-rss": 10,
   bluesky: 5,
   "bluesky-author": 15,
-  reddit: 15,
   nextdoor: 15,
 };
 
@@ -36,8 +34,6 @@ function fetchSource(source, context) {
       return fetchBlueskySource(source, context);
     case "bluesky-author":
       return fetchBlueskyAuthorSource(source);
-    case "reddit":
-      return fetchRedditSource(source);
     case "nextdoor":
       return fetchNextdoorSource(source, context);
     default:

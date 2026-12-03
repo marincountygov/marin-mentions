@@ -7,7 +7,7 @@ const { hostnameOf } = require("./normalize");
 // google-news is lowest priority because its link is a redirect, never the
 // canonical publisher URL — direct RSS (or a platform API) is always the
 // better link to show, per the plan's "prefer the direct KQED result" rule.
-const METHOD_PRIORITY = { rss: 0, youtube: 0, bluesky: 0, reddit: 0, nextdoor: 0, "google-news": 1 };
+const METHOD_PRIORITY = { rss: 0, youtube: 0, bluesky: 0, nextdoor: 0, "google-news": 1 };
 
 function normalizeUrl(url) {
   try {

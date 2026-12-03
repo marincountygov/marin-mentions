@@ -39,11 +39,6 @@ services:
     purpose: Finds news stories that mention the monitored keywords
     runs: build
     visitor-data: false
-  reddit-feeds:
-    name: Reddit RSS feeds
-    purpose: Finds Reddit posts that mention the monitored keywords
-    runs: build
-    visitor-data: false
   news-feeds:
     name: News and blog RSS feeds
     purpose: Reads stories from local and regional news sites and newsletters

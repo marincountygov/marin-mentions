@@ -10,6 +10,8 @@
 const { createCardRenderer } = require("../assets/card.js");
 
 const FIRST_CARDS = 100;
+// The page's default time range (filters.json), so the cards built in are the ones the page shows first.
+const DEFAULT_WINDOW_MS = 24 * 60 * 60 * 1000;
 const CARDS = /<!-- first-cards:start -->[\s\S]*?<!-- first-cards:end -->/;
 const NOTE = /<!-- first-note:start -->[\s\S]*?<!-- first-note:end -->/;
 
@@ -32,13 +34,15 @@ function injectFirstCards(html, output, count = FIRST_CARDS) {
     showImages: () => false,
     reserveImageSpace: true,
   });
-  // The default list is "All", which is News and Video; Social appears only under its own tab.
-  const items = output.items.filter((item) => item.sourceType !== "social").slice(0, count);
-  const total = output.items.filter((item) => item.sourceType !== "social").length;
+  // The default list is "All" over the past 24 hours, which is News and Video; Social appears only under its own tab.
+  const since = new Date(output.generatedAt || Date.now()).getTime() - DEFAULT_WINDOW_MS;
+  const shown = output.items.filter((item) => item.sourceType !== "social" && new Date(item.publishedAt).getTime() >= since);
+  const items = shown.slice(0, count);
+  const total = shown.length;
   const note = `Showing the newest ${items.length} mentions. Loading all ${total.toLocaleString("en-US")}…`;
   return html
     .replace(CARDS, () => `<!-- first-cards:start -->${items.map(renderCard).join("")}<!-- first-cards:end -->`)
     .replace(NOTE, () => `<!-- first-note:start -->${note}<!-- first-note:end -->`);
 }
 
-module.exports = { injectFirstCards, FIRST_CARDS };
+module.exports = { injectFirstCards, FIRST_CARDS, DEFAULT_WINDOW_MS };

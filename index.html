@@ -158,7 +158,7 @@
               <h2 class="mm-stats-section-heading">Social</h2>
               <div class="app-card">
                 <h3>Top social accounts</h3>
-                <p class="app-help-text">Bluesky and Reddit combined, ranked by number of posts.</p>
+                <p class="app-help-text">Bluesky accounts, ranked by number of posts.</p>
                 <canvas id="stats-social-chart" role="img" data-chart-title="Top social accounts" aria-label="Top social accounts"></canvas>
                 <button type="button" class="action-button mm-chart-download" data-chart-download="socialAccounts" aria-label="Download socialAccounts chart as PNG" title="Download socialAccounts chart as PNG"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></button>
               </div>
@@ -205,25 +205,25 @@
 
           <h3>Charts</h3>
           <p>Click the <strong>Reports</strong> button to build a report from the coverage Marin Mentions has found. Pick a date range, choose the coverage you want, put it in sections, then press <strong>Copy for Word</strong> and paste it into a Word document. You can also save the report as a file and open it again later. Reports you are working on are kept in your browser only.</p>
-          <p>Click the <strong>Stats</strong> button to see charts instead of the list &mdash; a summary row of key numbers, how many mentions came in over time, which topics and places came up most often (including which topics are trending compared to the period right before), a <strong>News</strong> section (top outlets and reporters) and a <strong>Social</strong> section (top Bluesky and Reddit accounts). The charts match whatever you're currently filtering by. Each chart has its own <strong>PNG</strong> button to save it as an image; <strong>All PNG</strong> saves every chart at once; <strong>Copy</strong> puts every chart on your clipboard so you can paste them into an email or chat message. (The summary row and the Trending Topics table aren't charts, so they're not included in PNG/Copy &mdash; copy that table's numbers by hand if you need them elsewhere.)</p>
+          <p>Click the <strong>Stats</strong> button to see charts instead of the list &mdash; a summary row of key numbers, how many mentions came in over time, which topics and places came up most often (including which topics are trending compared to the period right before), a <strong>News</strong> section (top outlets and reporters) and a <strong>Social</strong> section (top Bluesky accounts). The charts match whatever you're currently filtering by. Each chart has its own <strong>PNG</strong> button to save it as an image; <strong>All PNG</strong> saves every chart at once; <strong>Copy</strong> puts every chart on your clipboard so you can paste them into an email or chat message. (The summary row and the Trending Topics table aren't charts, so they're not included in PNG/Copy &mdash; copy that table's numbers by hand if you need them elsewhere.)</p>
 
           <h3>Things to know</h3>
           <ul>
             <li>The list only shows what was available the last time it updated. A story that was already gone from a site before we checked won't show up, even if it's from the right time period.</li>
             <li>Some news links open through Google first instead of going straight to the article. That's normal, and the link still works.</li>
-            <li>YouTube and Reddit need special access set up to work, so they may not always be available. Bluesky doesn't need that, but can occasionally be slow or temporarily unavailable.</li>
+            <li>YouTube needs special access set up to work, so it may not always be available. Bluesky doesn't need that, but can occasionally be slow or temporarily unavailable.</li>
           </ul>
 
           <h3>Technical</h3>
-          <p>Marin Mentions is a stateless media-monitoring console for the San Francisco Bay Area, prioritizing Marin County. It combines direct publisher RSS, Google News RSS, YouTube, Bluesky, and Reddit into one feed, matched against keyword/phrase monitors defined in <code>config/monitors.yaml</code>.</p>
+          <p>Marin Mentions is a stateless media-monitoring console for the San Francisco Bay Area, prioritizing Marin County. It combines direct publisher RSS, Google News RSS, YouTube, and Bluesky into one feed, matched against keyword/phrase monitors defined in <code>config/monitors.yaml</code>.</p>
           <p>There is no database and no live per-request fetching. A scheduled GitHub Actions build runs roughly every ~15 minutes: it fetches every enabled source, matches monitors, deduplicates, merges the result with the previously published snapshot (keeping items from the last 7 days), and republishes <code>data.json</code>. Reloading the page re-fetches that same <code>data.json</code> &mdash; there's no separate manual-refresh action, and nothing on this page triggers a new build.</p>
           <p>Saved (clipped) mentions can be attributed to the County's own official releases &mdash; marincounty.gov news releases and the County's own YouTube channels &mdash; from the past 60 days, listed by title, newest first. Clips are session-only, held in memory, and reset on reload.</p>
-          <p>Stats' Top Sources chart only counts news (not Bluesky/Reddit, which have their own Top Social Accounts chart) and excludes the County's own official sources, so it reflects third-party news coverage volume, not the County's own release/channel activity. Top Journalists only counts news bylines (not social posts), reflecting whatever authorship each feed itself provides; Google News strips authorship, so those stories won't show an author either. "Social" in the summary row is a count of Bluesky and Reddit mentions, not an engagement number. Trending Topics compares the current time filter to the same-length period right before it, so it isn't shown for "All available data."</p>
+          <p>Stats' Top Sources chart only counts news (not Bluesky, which has its own Top Social Accounts chart) and excludes the County's own official sources, so it reflects third-party news coverage volume, not the County's own release/channel activity. Top Journalists only counts news bylines (not social posts), reflecting whatever authorship each feed itself provides; Google News strips authorship, so those stories won't show an author either. "Social" in the summary row is a count of Bluesky mentions, not an engagement number. Trending Topics compares the current time filter to the same-length period right before it, so it isn't shown for "All available data."</p>
           <ul>
             <li>Time filters only apply to what the current snapshot holds. An item that scrolled off a source's own feed before it was ever fetched will never appear, even if it's within the selected time range.</li>
             <li>Google News RSS links point to a Google redirect page, not the publisher's article directly &mdash; this is a Google limitation, not a broken link.</li>
             <li>Deduplication prefers a direct publisher result over a Google News result for the same story, matched by outlet + headline since Google's redirect links can't be resolved to a canonical URL server-side.</li>
-            <li>YouTube requires an API key and Reddit requires OAuth credentials; see the README for activation status and quota/rate-limit notes. Bluesky's public search endpoint needs no key, but its reliability is outside this app's control.</li>
+            <li>YouTube requires an API key; see the README for activation status and quota/rate-limit notes. Bluesky's public search endpoint needs no key, but its reliability is outside this app's control.</li>
           </ul>
         </template>
       </marin-app-info>
