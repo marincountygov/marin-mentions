@@ -20,7 +20,7 @@ document.addEventListener("DOMContentLoaded", () => {
     reportsView: false,
     // True while only the newest mentions built into the page are on screen and data.json is still on its way.
     preview: false,
-    time: "60d",
+    time: "24h",
     selectedSources: new Set(),
     sourceSortKey: "name",
     sourceSortDirection: "ascending",
@@ -102,7 +102,7 @@ document.addEventListener("DOMContentLoaded", () => {
     all: null,
   };
 
-  const { PLATFORM_LABELS, escapeHtml, truncate } = window.MentionsCard; // the card and its small helpers are shared with the build (assets/card.js)
+  const { escapeHtml, truncate } = window.MentionsCard; // the card and its small helpers are shared with the build (assets/card.js)
 
   const SOURCE_TYPE_LABELS = {
     rss: "RSS",
@@ -111,7 +111,6 @@ document.addEventListener("DOMContentLoaded", () => {
     "youtube-rss": "YouTube (channel)",
     bluesky: "Bluesky",
     "bluesky-author": "Bluesky (official account)",
-    reddit: "Reddit",
     nextdoor: "Nextdoor",
   };
 
@@ -126,7 +125,6 @@ document.addEventListener("DOMContentLoaded", () => {
     "youtube-rss": "video",
     bluesky: "social",
     "bluesky-author": "social",
-    reddit: "social",
     nextdoor: "social",
   };
   const CONTENT_TYPE_GROUP_LABELS = { news: "News", video: "Video", social: "Social" };
@@ -452,7 +450,7 @@ document.addEventListener("DOMContentLoaded", () => {
   /** The filters this app applies itself, beside the column's: the content-type tab and the time range. */
   function passesAppFilters(item, { skipContentType = false, skipTime = false, timeRange = null } = {}) {
     // "All" means News + Video, not literally every sourceType — Social
-    // (Bluesky/Reddit/Nextdoor) only ever shows up when the Social tab
+    // (Bluesky/Nextdoor) only ever shows up when the Social tab
     // itself is selected, never mixed into All/News/Video. "Official" isn't
     // a sourceType at all — it's cross-cutting (an official item can be
     // News, Video, or Social), so it checks state.officialSourceIds instead
@@ -1165,12 +1163,9 @@ document.addEventListener("DOMContentLoaded", () => {
   function renderStatsKpis(items) {
     if (!elements.statsKpiArticles) return;
     const uniqueSources = new Set(items.map((item) => item.sourceId)).size;
-    // A count of mentions, not an engagement sum — Reddit has no engagement
-    // data at all (see build/connectors/reddit.js), so a sum would always
-    // undercount it; a plain count of sourceType "social" items (Bluesky +
-    // Reddit both normalize to "social" — see SOURCE_TYPE_BY_METHOD in
-    // build/normalize.js) treats both platforms the same way "Articles"
-    // already treats every news item the same way.
+    // A count of mentions, not an engagement sum: a plain count of sourceType
+    // "social" items (see SOURCE_TYPE_BY_METHOD in build/normalize.js), the
+    // same way "Articles" treats every news item the same way.
     const socialCount = items.filter((item) => item.sourceType === "social").length;
     elements.statsKpiArticles.textContent = items.length.toLocaleString();
     elements.statsKpiSources.textContent = uniqueSources.toLocaleString();
@@ -1237,8 +1232,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     renderLineChart("timeline", elements.statsTimelineCanvas, buildTimeline(items));
 
-    // News only — Top Sources sits under the News section now, so Bluesky/
-    // Reddit (sourceType "social") shouldn't count as a "source" here any
+    // News only — Top Sources sits under the News section now, so Bluesky
+    // (sourceType "social") shouldn't count as a "source" here any
     // more than YouTube does; Top Social Accounts is their equivalent.
     const sourceCounts = topCounts(
       items
@@ -1263,7 +1258,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // outnumbers direct-RSS by ~50x in practice (confirmed live), so
     // without this restriction the chart is just whichever Bluesky
     // accounts post the most, not reporters. sourceType "news" excludes
-    // Bluesky/Reddit (sourceType "social") and YouTube ("video").
+    // Bluesky (sourceType "social") and YouTube ("video").
     const authorCounts = topCounts(
       items
         .filter((item) => item.sourceType === "news" && item.author && item.author.trim())
@@ -1271,7 +1266,7 @@ document.addEventListener("DOMContentLoaded", () => {
     );
     renderBarChart("authors", elements.statsAuthorsCanvas, authorCounts);
 
-    // Bluesky + Reddit both normalize to sourceType "social" (see
+    // Bluesky normalizes to sourceType "social" (see
     // build/normalize.js) — same author field Top Journalists uses above,
     // just the social side of that same split instead of the news side.
     const socialAccountCounts = topCounts(

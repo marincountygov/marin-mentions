@@ -13,11 +13,10 @@ Then open `http://localhost:8000/`. Don't open `index.html` via `file://` — `f
 
 `npm run dev` re-reads `data.json` from the project root as its "previous snapshot" each time you run it, so running it twice in a row exercises the same rolling-merge logic production uses (see README.md "How refresh works"). Delete `data.json` to start from an empty snapshot.
 
-To test YouTube or Reddit locally, export the relevant environment variables before running:
+To test YouTube locally, export its key before running:
 
 ```sh
 YOUTUBE_API_KEY=... npm run dev
-REDDIT_CLIENT_ID=... REDDIT_CLIENT_SECRET=... npm run dev
 ```
 
 ## Run the build directly
@@ -94,7 +93,6 @@ The workflow runs it before staging or making live source requests. For browser 
 Deployment is a scheduled GitHub Actions workflow (`.github/workflows/build-and-deploy.yml`), not a plain "enable Pages on the repo" static deploy — see README.md and AGENTS.md for why. It runs on a cron schedule, on `workflow_dispatch`, and on pushes to `main`. Required repository secrets (Settings → Secrets and variables → Actions):
 
 - `YOUTUBE_API_KEY` — optional; YouTube stays disabled (shows `error` on `/sources`) without it.
-- `REDDIT_CLIENT_ID` / `REDDIT_CLIENT_SECRET` — optional; only relevant if Reddit is turned on in `config/sources.yaml`.
 
 GitHub Pages must be configured for this repo to deploy from GitHub Actions (Settings → Pages → Source → "GitHub Actions"), not from a branch.
 

@@ -3,7 +3,7 @@
 # people.json, organizations.json), so they are not repeated here. Listed by monitor id.
 #
 # youtubeSearch: also search YouTube for the name, not only the feeds that are already followed.
-# sourceMethods: look for it only in these kinds of source (rss, google-news, youtube, bluesky, reddit).
+# sourceMethods: look for it only in these kinds of source (rss, google-news, youtube, bluesky).
 civic-center:
   youtubeSearch: true
 marin-elections:
@@ -26,4 +26,4 @@ marin-superior-court:
 marin-county:
   sourceMethods: [rss, google-news, youtube]
 marin-county-social:
-  sourceMethods: [bluesky, reddit]
+  sourceMethods: [bluesky]

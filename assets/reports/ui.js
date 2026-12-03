@@ -443,17 +443,13 @@
   // Coverage
   function inReport(itemId) { return Core.hasMentionsItem(ui.report, itemId); }
 
-  function typeLabel(type) { return type ? type.charAt(0).toUpperCase() + type.slice(1) : ''; }
-
-  // One list item in the same markup as the Mentions cards: checkbox, type badge, headline, date and source.
+  // One list item in the same markup as the Mentions cards: checkbox, headline, date and source.
   function mentionCard(item, snap, opts) {
     const included = inReport(String(item.id));
     const box = h('input', { type: 'checkbox', id: 'pick-' + item.id, 'data-key': 'pick-' + item.id });
     box.checked = included;
     box.addEventListener('change', () => opts.onToggle(box.checked));
-    const meta = h('div', { class: 'mm-card__meta' }, [h('span', { class: 'app-badge', text: typeLabel(snap.contentType) })]);
     const body = h('div', { class: 'mm-card__body' }, [
-      meta,
       h('h4', { class: 'mm-card__title' }, h('a', { href: snap.url || '#', target: '_blank', rel: 'noreferrer', text: snap.headline })),
       h('p', { class: 'mm-card__byline' }, [h('time', { datetime: snap.date, text: Core.formatDate(snap.date) }), ' — ', h('span', { class: 'mm-card__source', text: snap.source })]),
     ]);

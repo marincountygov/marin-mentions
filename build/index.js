@@ -4,13 +4,13 @@
 const fs = require("fs");
 const path = require("path");
 
-const { loadSources, loadMonitors, loadPlaces, loadPeople, loadFacets, loadContext, loadExcludedTitles } = require("./config");
+const { loadSources, loadMonitors, loadPlaces, loadPeople, loadFacets, loadContext, loadExcludedTitles, loadExcludedSites } = require("./config");
 const { fetchSource, refreshIntervalFor } = require("./connectors");
 const { normalizeItem, hostnameOf } = require("./normalize");
 const { matchItems, addDistrictsFromPlaces, addParentsFromChildren, buildContextRules } = require("./match");
 const { dedupeItems } = require("./dedupe");
 const { dropMismatchedText } = require("./text-check");
-const { filterExcludedTitles, filterExcludedTitlesBySource } = require("./exclude");
+const { filterExcludedTitles, filterExcludedTitlesBySource, filterExcludedSites } = require("./exclude");
 const { stripPublisherName } = require("./attribution");
 const { buildFeeds } = require("./feeds");
 const { injectFirstCards } = require("./first-cards.js");
@@ -22,7 +22,7 @@ const PRUNE_DAYS = 60;
 // to sourceType "social" — kept in sync with that map, not derived from it,
 // so a mismatch is a build-time error instead of a silent drift between
 // the two files.
-const SOCIAL_METHODS = new Set(["bluesky", "reddit", "nextdoor"]);
+const SOCIAL_METHODS = new Set(["bluesky", "nextdoor"]);
 
 /** Guards the News/Video/Social split the UI's content-type tabs rely on
  * entirely (assets/app.js's matchesFilters() trusts item.sourceType with
@@ -212,11 +212,14 @@ async function buildOnce({ previousSnapshotPath, outPath, env = process.env }) {
 
   reattributeBySourceDomain(allItems, buildDomainIndex(sources));
 
-  // Title exclusions (config/exclude.yaml), applied to new and retained items.
+  // Title and site exclusions (config/exclude.yaml), applied to new and retained items.
   // Then each source's own list (`excludeTitles` in config/sources.yaml), for phrases that are wrong to leave out everywhere.
-  const keptItems = filterExcludedTitlesBySource(filterExcludedTitles(allItems, loadExcludedTitles()), sources);
+  const keptItems = filterExcludedTitlesBySource(
+    filterExcludedSites(filterExcludedTitles(allItems, loadExcludedTitles()), loadExcludedSites()),
+    sources
+  );
   if (keptItems.length !== allItems.length) {
-    console.log(`Left out ${allItems.length - keptItems.length} items by title`);
+    console.log(`Left out ${allItems.length - keptItems.length} items by title or site`);
     allItems.length = 0;
     allItems.push(...keptItems);
   }
@@ -318,7 +321,7 @@ async function buildOnce({ previousSnapshotPath, outPath, env = process.env }) {
 
 // A single human-visitable URL for the source, resolved server-side so the
 // UI doesn't need type-specific knowledge of sources.yaml's shape. Not
-// every source type has one worth linking (youtube/bluesky/reddit/nextdoor
+// every source type has one worth linking (youtube/bluesky/nextdoor
 // scan broadly, with no single "the source" page) — those get none.
 function sourceLink(source) {
   // An explicit override always wins — e.g. pointing a google-news source

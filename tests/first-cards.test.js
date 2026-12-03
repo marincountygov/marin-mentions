@@ -9,7 +9,7 @@ const item = (n, over = {}) => ({
   id: `i${n}`, platform: "rss", source: "Marin IJ", sourceId: "marin-ij", sourceType: "news", title: `Story ${n}`, text: `Text ${n}`,
   url: `https://example.com/${n}`, sourceUrl: "https://example.com/", publishedAt: "2026-11-03T18:05:00.000Z", matchedMonitors: ["fire"], ...over,
 });
-const output = (items) => ({ monitors: [{ id: "fire", name: "Fire" }], items });
+const output = (items) => ({ generatedAt: "2026-11-04T00:00:00.000Z", monitors: [{ id: "fire", name: "Fire" }], items });
 const PAGE = '<p id="active-filters"><!-- first-note:start --><!-- first-note:end --></p><ul><!-- first-cards:start --><!-- first-cards:end --></ul>';
 
 test("puts the newest News and Video into the page, in order, and leaves Social out of the default list", () => {
@@ -52,6 +52,17 @@ test("running it again replaces the cards instead of adding to them, and the def
   const twice = injectFirstCards(once, output([item(3)]));
   assert.ok(!twice.includes("Story 1") && twice.includes("Story 3"));
   assert.equal(FIRST_CARDS, 100);
+});
+
+test("only mentions from the past 24 hours, the page's default time range, go into the page", () => {
+  const html = injectFirstCards(PAGE, output([item(1), item(2, { publishedAt: "2026-11-02T18:05:00.000Z" })]));
+  assert.ok(html.includes("Story 1") && !html.includes("Story 2"));
+  assert.ok(html.includes("Loading all 1…"), html);
+});
+
+test("the card has no type badge at the top", () => {
+  const html = injectFirstCards(PAGE, output([item(1)]));
+  assert.ok(!html.includes("app-badge") && !html.includes("mm-card__meta"));
 });
 
 test("a page without the markers is an error, not a silent skip", () => {

@@ -7,15 +7,6 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
-  const PLATFORM_LABELS = {
-    rss: "News",
-    "google-news": "News",
-    youtube: "YouTube",
-    bluesky: "Bluesky",
-    reddit: "Reddit",
-    nextdoor: "Nextdoor",
-  };
-
   function escapeHtml(value) {
     return String(value ?? "")
       .replace(/&/g, "&amp;")
@@ -119,9 +110,6 @@
         `</span>` +
         (drawImage ? `<img class="mm-card__image" src="${escapeHtml(item.image)}" alt="" loading="lazy">` : "") +
         `<div class="mm-card__body">` +
-        `<div class="mm-card__meta">` +
-        `<span class="app-badge">${escapeHtml(PLATFORM_LABELS[item.platform] || item.platform)}</span>` +
-        `</div>` +
         `<h3 class="mm-card__title">` +
         `<a href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer">${escapeHtml(heading)}</a></h3>` +
         `<p class="mm-card__byline">` +
@@ -144,5 +132,5 @@
     };
   }
 
-  return { createCardRenderer, PLATFORM_LABELS, escapeHtml, truncate, faviconUrl };
+  return { createCardRenderer, escapeHtml, truncate, faviconUrl };
 });
