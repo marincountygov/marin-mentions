@@ -197,6 +197,22 @@ def run(base, page):
     page.click("#latest-filter-panel-toggle")
     require(page.is_visible("#latest-filter-panel"), "The button opens the panel again")
 
+    # Chart.js and the report builder are fetched when Stats or Reports first opens, not with the page.
+    page.reload()
+    page.wait_for_selector("#media-feed > li")
+    loaded = lambda: page.evaluate("performance.getEntriesByType('resource').map(r => new URL(r.name).pathname.split('/').slice(-2).join('/'))")
+    later = ("vendor/chart.min.js", "reports/core.js", "reports/render.js", "reports/ui.js")
+    require(not any(name in loaded() for name in later), f"Loaded with the page: {[n for n in loaded() if n in later]}")
+    with page.expect_response(lambda r: r.url.endswith("vendor/chart.min.js")):
+        page.click("#stats-toggle")
+    page.wait_for_selector("#stats-grid canvas[aria-label*='.']")
+    require("vendor/chart.min.js" in loaded() and "reports/ui.js" not in loaded(), "Stats fetches Chart.js and only that")
+    page.click("#reports-toggle")
+    page.wait_for_selector("#reports-root h3")
+    page.wait_for_selector("#rp-heading:focus")
+    page.click("#stats-toggle")
+    page.click("#stats-toggle")
+
     # Stats still draws and resizes with the panel.
     page.click("#stats-toggle")
     page.wait_for_selector("#stats-grid canvas")
