@@ -935,7 +935,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 : `<span class="app-badge">${escapeHtml(statusText)}</span>`;
               const lastChecked = source.lastFetchedAt ? new Date(source.lastFetchedAt).toLocaleString() : "Never";
               const nameMarkup = source.link
-                ? `<a href="${escapeHtml(source.link)}" target="_blank" rel="noreferrer">${escapeHtml(source.name)}</a>`
+                ? `<a href="${escapeHtml(source.link)}">${escapeHtml(source.name)}</a>`
                 : escapeHtml(source.name);
               return `<tr
                 data-sort-name="${escapeHtml(source.name)}"

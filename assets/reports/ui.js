@@ -450,7 +450,7 @@
     box.checked = included;
     box.addEventListener('change', () => opts.onToggle(box.checked));
     const body = h('div', { class: 'mm-card__body' }, [
-      h('h4', { class: 'mm-card__title' }, h('a', { href: snap.url || '#', target: '_blank', rel: 'noreferrer', text: snap.headline })),
+      h('h4', { class: 'mm-card__title' }, h('a', { href: snap.url || '#', text: snap.headline })),
       h('p', { class: 'mm-card__byline' }, [h('time', { datetime: snap.date, text: Core.formatDate(snap.date) }), ' — ', h('span', { class: 'mm-card__source', text: snap.source })]),
     ]);
     if (opts.actions && opts.actions.length) body.append(h('div', { class: 'action-group', role: 'group', 'aria-label': 'Actions for ' + snap.headline }, opts.actions));

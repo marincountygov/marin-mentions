@@ -111,14 +111,14 @@
         (drawImage ? `<img class="mm-card__image" src="${escapeHtml(item.image)}" alt="" loading="lazy">` : "") +
         `<div class="mm-card__body">` +
         `<h3 class="mm-card__title">` +
-        `<a href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer">${escapeHtml(heading)}</a></h3>` +
+        `<a href="${escapeHtml(item.url)}">${escapeHtml(heading)}</a></h3>` +
         `<p class="mm-card__byline">` +
         `<time datetime="${date.toISOString()}" title="${escapeHtml(time.title)}">${escapeHtml(time.text)}</time>` +
         ` — ` +
         (favicon ? `<img class="mm-card__favicon" src="${escapeHtml(favicon)}" alt="" loading="lazy">` : "") +
         `<span class="mm-card__source">${
           item.sourceUrl
-            ? `<a href="${escapeHtml(item.sourceUrl)}" target="_blank" rel="noreferrer">${escapeHtml(item.source)}</a>`
+            ? `<a href="${escapeHtml(item.sourceUrl)}">${escapeHtml(item.source)}</a>`
             : escapeHtml(item.source)
         }</span>` +
         `</p>` +
