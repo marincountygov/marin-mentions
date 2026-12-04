@@ -143,8 +143,12 @@ def main():
             for scheme in ("light", "dark"):
                 context = browser.new_context(color_scheme=scheme, viewport={"width": 1200, "height": 900})
                 page = context.new_page()
+                # No network, as in browser_filters.py: story photos and favicons come from other sites, and one that is gone
+                # (a 404 in CI) would fail the test for a reason that has nothing to do with the app.
+                page.route(lambda url: not url.startswith(base), lambda route: route.fulfill(status=200, content_type="image/png", body=b""))
                 page.on("pageerror", lambda e: problems.append(str(e)))
                 page.on("console", lambda m: problems.append(m.text) if m.type == "error" else None)
+                page.on("response", lambda r: problems.append(f"{r.status} {r.url}") if r.status >= 400 else None)  # name what failed
                 run(base, page, scheme)
                 context.close()
             browser.close()
