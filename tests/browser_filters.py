@@ -70,7 +70,8 @@ def batches(base, page):
     page.click("#more-button")
     page.click("#more-button")
     require(mentions(page) == 250 and not page.is_visible("#more-button"), "Show more reaches the last story, then goes")
-    require(page.evaluate("document.activeElement.textContent") == "Story 200", "Focus moves to the first story of the last batch")
+    # The story links to another site, so the shell adds "(external site)" to its name (App Shell 2.20.0).
+    require(page.evaluate("document.activeElement.textContent") == "Story 200 (external site)", "Focus moves to the first story of the last batch")
     page.check("#select-all-checkbox")
     require(page.locator("#media-feed [data-clip-id]:checked").count() == 250, "Select all keeps the batches open and clips every match")
     page.unroute("**/data.json*")

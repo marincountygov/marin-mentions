@@ -751,7 +751,12 @@ document.addEventListener("DOMContentLoaded", () => {
       const picked = (card, live) => { const box = card?.querySelector("input[data-clip-id]"); return live ? box?.checked : box?.hasAttribute("checked"); };
       // The built cards give the time in Pacific time and the page gives it in the visitor's, so the time is set apart.
       const time = (card) => card?.querySelector("time");
-      const words = (card) => card.textContent.replace(time(card)?.textContent ?? "", "");
+      // The shell's link context adds words to a kept card's links (App Shell 2.20.0): "(external site)", a file's type. Leave them out.
+      const words = (card) => {
+        const copy = card.cloneNode(true);
+        copy.querySelectorAll("time, .link-context-type, .visually-hidden[data-link-context-part]").forEach((node) => node.remove());
+        return copy.textContent;
+      };
       if (!next || words(next) !== words(existing[keep]) || link(next) !== link(existing[keep])
         || picked(next, false) !== picked(existing[keep], true)
         || Boolean(next.querySelector("img.mm-card__image")) !== Boolean(existing[keep].querySelector("img.mm-card__image"))) break;
@@ -935,7 +940,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 : `<span class="app-badge">${escapeHtml(statusText)}</span>`;
               const lastChecked = source.lastFetchedAt ? new Date(source.lastFetchedAt).toLocaleString() : "Never";
               const nameMarkup = source.link
-                ? `<a href="${escapeHtml(source.link)}" target="_blank" rel="noreferrer">${escapeHtml(source.name)}</a>`
+                ? `<a href="${escapeHtml(source.link)}">${escapeHtml(source.name)}</a>`
                 : escapeHtml(source.name);
               return `<tr
                 data-sort-name="${escapeHtml(source.name)}"
