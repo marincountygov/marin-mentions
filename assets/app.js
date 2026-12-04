@@ -18,6 +18,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // Reports view: the report builder, toggled by #reports-toggle beside Stats. Like Stats it
     // replaces the mention list in place, and the sidebar filters choose its coverage.
     reportsView: false,
+    focusReports: false,
     // True while only the newest mentions built into the page are on screen and data.json is still on its way.
     preview: false,
     time: "24h",
@@ -132,6 +133,43 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function announce(message) {
     if (elements.statusMessage) elements.statusMessage.textContent = message;
+  }
+
+  // Chart.js and the report builder are used only on Stats and Reports, so they are fetched when one of
+  // those first opens, not with the page: on a slow phone their 95 KB held back data.json.
+  const scriptLoads = new Map();
+  function loadScript(src) {
+    if (!scriptLoads.has(src)) {
+      scriptLoads.set(src, new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = src;
+        script.onload = resolve;
+        script.onerror = () => { scriptLoads.delete(src); reject(new Error(`${src} did not load.`)); };
+        document.head.append(script);
+      }));
+    }
+    return scriptLoads.get(src);
+  }
+
+  function loadViewLibraries() {
+    if (state.statsView && typeof Chart === "undefined") {
+      loadScript("vendor/chart.min.js")
+        .then(() => { if (state.data) renderStats(state.data.items.filter((item) => passesFilters(item, { skipContentType: true }))); })
+        .catch(() => announce("The charts did not load. Try refreshing the page."));
+    }
+    if (state.reportsView && !window.ReportsUI) {
+      // ui.js needs core.js and render.js when it runs, so they load in order.
+      ["assets/reports/core.js", "assets/reports/render.js", "assets/reports/ui.js"]
+        .reduce((ready, src) => ready.then(() => loadScript(src)), Promise.resolve())
+        .then(() => {
+          if (!state.data) return; // loadData() starts the builder once the data is in
+          window.ReportsUI?.init(reportsHost);
+          window.ReportsUI?.refresh();
+          if (state.focusReports) window.ReportsUI?.focusStart();
+          state.focusReports = false;
+        })
+        .catch(() => announce("The report builder did not load. Try refreshing the page."));
+    }
   }
 
   // Shareable filtered views: current filter state lives in the query
@@ -815,6 +853,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll(".mm-results-summary, #results-toolbar .action-group, #rss-feed-status").forEach((node) => {
       node.hidden = state.reportsView;
     });
+    loadViewLibraries();
     // Stats isn't a content type — while it's active, none of All/News/
     // Video/Social should read as selected too; restore the real
     // selection (state.contentType) once Stats is toggled back off.
@@ -1973,7 +2012,10 @@ document.addEventListener("DOMContentLoaded", () => {
       state.statsView = false;
       syncUrlFromState();
       renderFeed();
-      if (!wasOn) window.ReportsUI?.focusStart();
+      if (!wasOn) {
+        if (window.ReportsUI) window.ReportsUI.focusStart();
+        else state.focusReports = true; // focused once the builder has loaded
+      }
       return;
     }
 

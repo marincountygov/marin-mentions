@@ -57,7 +57,7 @@ vendor/marinos/marinos.css -> assets/app.css
 vendor/marinos/marinos.js (defer) -> assets/app.js (defer)
 ```
 
-Chart.js remains an app-specific dependency in `vendor/chart.min.js`. The App Shell CSS already contains Pico and the shared Marin UI component styles. Prefer those bundled components and tokens (`.app-card`, `.app-badge`, `.app-status`, `.app-table-wrap`, `.app-empty`, `.app-form-grid`, etc.) over new CSS. `assets/app.css` holds only app-specific layouts and scoped overrides, such as the media-card badge's font weight; it must not define a second Alpha/Beta/Live style system.
+Chart.js remains an app-specific dependency in `vendor/chart.min.js`, fetched when Stats first opens; the report builder (`assets/reports/`) is fetched when Reports first opens. The App Shell CSS already contains Pico and the shared Marin UI component styles. Prefer those bundled components and tokens (`.app-card`, `.app-badge`, `.app-status`, `.app-table-wrap`, `.app-empty`, `.app-form-grid`, etc.) over new CSS. `assets/app.css` holds only app-specific layouts and scoped overrides, such as the media-card badge's font weight; it must not define a second Alpha/Beta/Live style system.
 
 The title badge reads `project.status` from the app's deployed `marin.yml`. Keep that file next to `index.html`. Catalog status is a compatibility fallback, not a replacement for publishing the local manifest. The Sources page reuses `.app-status` for connected/error health indicators; these do not change the application's release status.
 
