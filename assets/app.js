@@ -77,20 +77,11 @@ document.addEventListener("DOMContentLoaded", () => {
     statsAuthorsCanvas: document.querySelector("#stats-authors-chart"),
     statsSocialCanvas: document.querySelector("#stats-social-chart"),
     statsPlacesCanvas: document.querySelector("#stats-places-chart"),
-    copyEmailButton: document.querySelector("#copy-email-menu"),
-    copyLinkButton: document.querySelector("#copy-link-button"),
-    copyStatsButton: document.querySelector("#copy-stats-button"),
-    downloadDataButton: document.querySelector("#download-data-button"),
-    downloadAllPngButton: document.querySelector("#download-all-png-button"),
     copyFormatSelect: document.querySelector("#copy-format-select"),
     // Wraps the select + its visually-hidden <label> — hide/show this, not
     // just the select, so the orphaned label doesn't linger in the a11y
     // tree pointing at a hidden control.
     copyFormatField: document.querySelector("#copy-format-field"),
-    copyFallback: document.querySelector("#copy-fallback"),
-    copyFallbackText: document.querySelector("#copy-fallback-text"),
-    rssFeedLink: document.querySelector("#rss-feed-link"),
-    rssFeedStatus: document.querySelector("#rss-feed-status"),
   };
 
   const TIME_WINDOWS_MS = {
@@ -205,20 +196,10 @@ document.addEventListener("DOMContentLoaded", () => {
    * type) has no matching file, so the link is disabled rather than
    * pointing at a feed that doesn't actually match what's on screen. */
   function updateRssFeedLink() {
-    if (!elements.rssFeedLink) return;
-
     const monitorCount = state.selectedMonitors.size;
-    let href = null;
-    let reason = "";
-
-    if (state.search) {
-      reason = "RSS feeds aren't available for search results.";
-    } else if (state.selectedFeedSources.size > 0) {
-      reason = "RSS feeds aren't available when filtering by source.";
-    } else if (monitorCount > 1) {
-      reason = "RSS feeds are only available for a single monitor at a time.";
-    } else if (monitorCount === 1 && state.contentType !== "all") {
-      reason = "RSS feeds aren't available for a monitor combined with a content type.";
+    let href = "";
+    if (state.search || state.selectedFeedSources.size > 0 || monitorCount > 1 || (monitorCount === 1 && state.contentType !== "all")) {
+      href = "";
     } else if (monitorCount === 1) {
       href = `feeds/monitor-${encodeURIComponent(Array.from(state.selectedMonitors)[0])}.xml`;
     } else if (state.contentType !== "all") {
@@ -226,19 +207,27 @@ document.addEventListener("DOMContentLoaded", () => {
     } else {
       href = "feeds/all.xml";
     }
+    state.rssHref = href;
+    updateActions();
+  }
 
-    if (href) {
-      elements.rssFeedLink.href = href;
-      elements.rssFeedLink.removeAttribute("aria-disabled");
-      elements.rssFeedLink.title = "RSS feed";
-      if (elements.rssFeedStatus) elements.rssFeedStatus.textContent = "";
+  /** Copy, Download, Share, Bookmark and RSS are the shell's buttons (<marin-actions id="list-actions">). This gives them
+   * what they hold for the view that is open; the shell says what happened. */
+  function updateActions() {
+    const group = document.getElementById("list-actions");
+    if (!group) return;
+    if (!window.marinActions) { document.addEventListener("DOMContentLoaded", updateActions, { once: true }); return; }
+    if (state.statsView) {
+      window.marinActions(group, { actions: ["copy", "share", "bookmark"], copy: ["text"], feed: "",
+        formats: { text: () => buildStatsSummaryText(), html: () => buildStatsSummaryHtml() } });
+    } else if (state.reportsView) {
+      window.marinActions(group, { actions: ["share", "bookmark"], feed: "" });
     } else {
-      elements.rssFeedLink.removeAttribute("href");
-      elements.rssFeedLink.setAttribute("aria-disabled", "true");
-      elements.rssFeedLink.title = reason;
-      if (elements.rssFeedStatus) elements.rssFeedStatus.textContent = reason;
+      window.marinActions(group, { actions: ["copy", "download", "share", "bookmark", "rss"], copy: ["text", "html", "markdown"],
+        download: ["csv"], feed: state.rssHref || "", fileName: `Marin Mentions - ${filenameDate()}`, formats: LIST_FORMATS });
     }
   }
+
 
 
   // Runs once, right after data.json loads (needs state.data.monitors/
@@ -323,12 +312,6 @@ document.addEventListener("DOMContentLoaded", () => {
           release: clip.releaseId ? state.data.items.find((item) => item.id === clip.releaseId) || null : null,
         }))
         .filter((entry) => entry.item),
-    // The shared copy (clean HTML, no page styles); the manual-copy box shows if it fails.
-    copyRich: async (html, text) => {
-      if (await marinCopyRich(text, html)) return true;
-      showCopyFallback(text);
-      return false;
-    },
   };
 
   // The deployed page already holds the newest 100 mentions (build/first-cards.js writes them into #media-feed), so the first
@@ -731,6 +714,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const from = state.shown;
     state.shown += PAGE;
     elements.feed.insertAdjacentHTML("beforeend", items.slice(from, state.shown).map(renderCard).join(""));
+    wireCardCopy();
     renderMoreButton(items.length);
     // The button goes away with the last batch: move on to the first new story, not back to the top of the page.
     if (elements.moreRow?.hidden) elements.feed.children[from]?.querySelector(".mm-card__title a")?.focus();
@@ -754,7 +738,7 @@ document.addEventListener("DOMContentLoaded", () => {
       // The shell's link context adds words to a kept card's links (App Shell 2.20.0): "(external site)", a file's type. Leave them out.
       const words = (card) => {
         const copy = card.cloneNode(true);
-        copy.querySelectorAll("time, .link-context-type, .visually-hidden[data-link-context-part]").forEach((node) => node.remove());
+        copy.querySelectorAll("time, marin-actions, .link-context-type, .visually-hidden[data-link-context-part]").forEach((node) => node.remove());
         return copy.textContent;
       };
       if (!next || words(next) !== words(existing[keep]) || link(next) !== link(existing[keep])
@@ -770,6 +754,18 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     existing.slice(keep).forEach((node) => node.remove());
     feed.insertAdjacentHTML("beforeend", cards.slice(keep).join(""));
+    wireCardCopy();
+  }
+
+  /** Gives each card's Copy button the story's words, as rich text with a plain-text copy. */
+  function wireCardCopy() {
+    if (!window.marinActions) { document.addEventListener("DOMContentLoaded", wireCardCopy, { once: true }); return; }
+    elements.feed?.querySelectorAll("marin-actions[data-copy-item]:not([data-wired])").forEach((group) => {
+      const item = state.data?.items.find((i) => i.id === group.dataset.copyItem);
+      if (!item) return;
+      group.dataset.wired = "";
+      window.marinActions(group, { formats: { text: () => buildItemTextBlock(item), html: () => buildItemHtmlBlock(item) } });
+    });
   }
 
   function renderFeed() {
@@ -868,16 +864,9 @@ document.addEventListener("DOMContentLoaded", () => {
         replacesList ? "false" : String(tab.dataset.contentType === state.contentType)
       );
     });
-    // The digest copy (format picker + "Copy") and the CSV download only
-    // make sense for the mention list — on Stats, "Copy link" still works
-    // (see copyCurrentLink(), which includes view=stats in the URL) and
-    // the Stats "Copy" button takes over for copying the charts themselves.
-    if (elements.copyEmailButton) elements.copyEmailButton.hidden = replacesList;
+    // The digest's order picker only applies to the mention list.
     if (elements.copyFormatField) elements.copyFormatField.hidden = replacesList;
-    if (elements.downloadDataButton) elements.downloadDataButton.hidden = replacesList;
-    if (elements.rssFeedLink) elements.rssFeedLink.hidden = replacesList;
-    if (elements.copyStatsButton) elements.copyStatsButton.hidden = !state.statsView;
-    if (elements.downloadAllPngButton) elements.downloadAllPngButton.hidden = !state.statsView;
+    updateActions();
     // Keep the report's coverage list in step with the sidebar filters.
     window.ReportsUI?.refresh();
   }
@@ -915,19 +904,20 @@ document.addEventListener("DOMContentLoaded", () => {
   function renderSourceTableRows() {
     if (!state.data || !elements.sourcesWrap) return;
     const sources = state.data.sources || [];
-    const visible =
-      state.selectedSources.size === 0 ? sources : sources.filter((s) => state.selectedSources.has(s.id));
+    const visible = sortedSources(
+      state.selectedSources.size === 0 ? sources : sources.filter((s) => state.selectedSources.has(s.id)));
+    const sorted = (key) => `aria-sort="${state.sourceSortKey === key ? state.sourceSortDirection : "none"}"`;
 
     elements.sourcesWrap.innerHTML = `
       <table>
         <thead>
           <tr>
-            <th><button type="button" class="sort-button" data-sort-key="name">Source</button></th>
-            <th><button type="button" class="sort-button" data-sort-key="region">Geography</button></th>
-            <th><button type="button" class="sort-button" data-sort-key="method">Ingestion</button></th>
-            <th><button type="button" class="sort-button" data-sort-key="status">Status</button></th>
-            <th><button type="button" class="sort-button" data-sort-key="lastchecked">Last checked</button></th>
-            <th><button type="button" class="sort-button" data-sort-key="items">Items</button></th>
+            <th ${sorted("name")}><button type="button" class="sort-button" data-sort-key="name">Source</button></th>
+            <th ${sorted("region")}><button type="button" class="sort-button" data-sort-key="region">Geography</button></th>
+            <th ${sorted("method")}><button type="button" class="sort-button" data-sort-key="method">Ingestion</button></th>
+            <th ${sorted("status")}><button type="button" class="sort-button" data-sort-key="status">Status</button></th>
+            <th ${sorted("lastchecked")}><button type="button" class="sort-button" data-sort-key="lastchecked">Last checked</button></th>
+            <th ${sorted("items")}><button type="button" class="sort-button" data-sort-key="items">Items</button></th>
             <th>Filter</th>
           </tr>
         </thead>
@@ -972,44 +962,29 @@ document.addEventListener("DOMContentLoaded", () => {
     renderSourceTableRows();
   }
 
-  // vendor/marinos/marinos.js has a generic sortable-table behavior, but it only
-  // wires up tables present at page load — this one is rendered later,
-  // once data.json has loaded, so it needs its own (same technique: sort
-  // rows by their data-sort-<key> attribute, toggle direction on repeat
-  // clicks). Persisted on state so the sort survives switching source-type
-  // tabs, which re-renders this table.
-  function applySourceSort(table) {
-    if (!state.sourceSortKey) return;
-    const tbody = table.querySelector("tbody");
-    if (!tbody) return;
-    const rows = Array.from(tbody.children);
-    rows.sort((a, b) => {
-      const valueA = a.getAttribute(`data-sort-${state.sourceSortKey}`) ?? "";
-      const valueB = b.getAttribute(`data-sort-${state.sourceSortKey}`) ?? "";
-      const result = valueA.localeCompare(valueB, undefined, { numeric: true, sensitivity: "base" });
-      return state.sourceSortDirection === "ascending" ? result : -result;
-    });
-    tbody.append(...rows);
-    table.querySelectorAll(".sort-button").forEach((button) => {
-      button.closest("th")?.setAttribute(
-        "aria-sort",
-        button.dataset.sortKey === state.sourceSortKey ? state.sourceSortDirection : "none"
-      );
-    });
+  // The shell sorts the table (marinSortTable). Its order is kept on state, so the rows are drawn in that order again when
+  // a source filter redraws the table.
+  function sourceSortValues(source) {
+    return {
+      name: source.name, region: source.region || "", method: source.type, status: statusInfo(source).text,
+      lastchecked: source.lastFetchedAt || "", items: String(source.itemCount || 0),
+    };
+  }
+
+  function sortedSources(sources) {
+    const key = state.sourceSortKey;
+    if (!key) return sources;
+    const sign = state.sourceSortDirection === "ascending" ? 1 : -1;
+    return [...sources].sort((a, b) => sign * sourceSortValues(a)[key].localeCompare(sourceSortValues(b)[key], undefined, { numeric: true, sensitivity: "base" }));
   }
 
   function wireSourceTableSort(table) {
-    if (!table) return;
-    table.querySelectorAll(".sort-button").forEach((button) => {
-      button.addEventListener("click", () => {
-        const key = button.dataset.sortKey;
-        state.sourceSortDirection =
-          state.sourceSortKey === key && state.sourceSortDirection === "ascending" ? "descending" : "ascending";
-        state.sourceSortKey = key;
-        applySourceSort(table);
-      });
+    if (!table || !window.marinSortTable) return;
+    window.marinSortTable(table);
+    table.addEventListener("marin-sort", (event) => {
+      state.sourceSortKey = event.detail.key;
+      state.sourceSortDirection = event.detail.direction;
     });
-    applySourceSort(table);
   }
 
   // An include/exclude entry is normally a single phrase, but can be a list
@@ -1033,16 +1008,6 @@ document.addEventListener("DOMContentLoaded", () => {
   /** A card's matched-monitor badges — each one a button that jumps the
    * sidebar filter to just that monitor, so clicking "Marin County
    * Sheriff" on a card shows every other mention that monitor caught. */
-
-  /** Two small icon-only buttons below each card's monitor badges: copy this
-   * one item's own contents (left, clipboard icon), and copy its own URL
-   * (right, link icon — not window.location.href like copyCurrentLink()).
-   * The URL button uses vendor/marinos/marinos.js's generic
-   * button[data-copy-value] handler, including its checkmark feedback and
-   * #app-status-message announcement. The contents button uses the app's
-   * rich-text copy handler for paste compatibility (explained below), with
-   * buildItemTextBlock()/buildItemHtmlBlock() supplying the same per-item
-   * format used by the main toolbar's digest Copy button. */
 
   /** Set the sidebar filter to exactly one monitor (replacing whatever was
    * selected), used by clicking a monitor badge on a card. Syncs the
@@ -1667,97 +1632,35 @@ document.addEventListener("DOMContentLoaded", () => {
     return { text, html };
   }
 
-  function showCopyFallback(text) {
-    if (!elements.copyFallback || !elements.copyFallbackText) return;
-    elements.copyFallbackText.value = text;
-    elements.copyFallback.hidden = false;
-    elements.copyFallbackText.focus();
-    elements.copyFallbackText.select();
-  }
+  const nothingTo = (verb) => Object.assign(new Error(`Nothing to ${verb}`), { marinMessage: `No mentions to ${verb} \u2014 adjust the filters first.` });
 
-  async function copyDigestToClipboard(format = "text") {
-    // Clipping is purely additive: with nothing clipped, Copy still means
-    // "everything currently filtered," unchanged from before this feature.
-    // Once at least one item is clipped, Copy narrows to just those.
+  // Clipping is purely additive: with nothing clipped, Copy and CSV mean everything currently filtered. Once at least
+  // one item is clipped, they narrow to just those.
+  function exportItems(verb) {
     const allFiltered = state.lastFilteredItems || [];
-    const items =
-      state.clippedItems.size > 0 ? allFiltered.filter((item) => state.clippedItems.has(item.id)) : allFiltered;
-    if (items.length === 0) {
-      announce("No mentions to copy — adjust the filters first.");
-      return;
-    }
-
-    const { text, html } =
-      elements.copyFormatSelect?.value === "releases-news" ? buildReleasesFirstDigest(items) : buildDigest(items);
-    if (elements.copyFallback) elements.copyFallback.hidden = true;
-
-    // Text goes out as rich text (HTML with a plain-text fallback); HTML and Markdown go out as the source itself.
-    const holder = document.createElement("div");
-    holder.innerHTML = html;
-    const markdown = window.marinContentFormats(holder).markdown;
-    const source = format === "html" ? html : format === "markdown" ? markdown : text;
-    try {
-      const copied = format === "text" ? await marinCopyRich(text, html) : await marinCopyText(source);
-      if (!copied) throw new Error("The browser did not copy");
-      announce(`Copied ${items.length} mention${items.length === 1 ? "" : "s"} to clipboard${format === "text" ? "" : ` as ${format === "html" ? "HTML" : "Markdown"}`}.`);
-    } catch (error) {
-      console.error(error);
-      showCopyFallback(source);
-      announce("Couldn't copy automatically — select the text below and copy it manually.");
-    }
+    const items = state.clippedItems.size > 0 ? allFiltered.filter((item) => state.clippedItems.has(item.id)) : allFiltered;
+    if (items.length === 0) throw nothingTo(verb);
+    return items;
   }
 
-  /** One card's own "copy contents" button — same buildItemTextBlock()/
-   * buildItemHtmlBlock() format as a single block inside the digest above,
-   * and the exact same copyRichTextToClipboard() mechanism, just scoped to
-   * one item and manually driving the button's own is-copied checkmark
-   * (vendor/marinos/marinos.js's generic handler normally does that, but this
-   * button bypasses it — see renderCopyButtons()'s comment on why). */
-  async function copyItemContentsToClipboard(item, button) {
-    const text = buildItemTextBlock(item);
-    const html = buildItemHtmlBlock(item);
-    if (elements.copyFallback) elements.copyFallback.hidden = true;
-
-    try {
-      const copied = await marinCopyRich(text, html);
-      if (!copied) throw new Error("The browser did not copy");
-      button.classList.add("is-copied");
-      clearTimeout(button.copyResetTimeout);
-      button.copyResetTimeout = setTimeout(() => button.classList.remove("is-copied"), 1500);
-      announce("Copied article to clipboard.");
-    } catch (error) {
-      console.error(error);
-      showCopyFallback(text);
-      announce("Couldn't copy automatically — select the text below and copy it manually.");
-    }
+  function listDigest() {
+    const items = exportItems("copy");
+    return elements.copyFormatSelect?.value === "releases-news" ? buildReleasesFirstDigest(items) : buildDigest(items);
   }
 
-  /** Shared by copyCurrentLink() and copyStatsToClipboard()'s no-image-
-   * support fallback — writeText when available, else the execCommand
-   * contenteditable trick, else the visible textarea fallback. */
-  async function copyPlainTextToClipboard(text, successMessage) {
-    if (elements.copyFallback) elements.copyFallback.hidden = true;
-    if (await marinCopyText(text)) {
-      announce(successMessage);
-      return;
-    }
-    showCopyFallback(text);
-    announce("Couldn't copy automatically — select the text below and copy it manually.");
-  }
-
-  function copyCurrentLink() {
-    copyPlainTextToClipboard(window.location.href, "Copied link to clipboard.");
-  }
+  const LIST_FORMATS = {
+    text: () => listDigest().text,
+    html: () => listDigest().html,
+    // The Markdown is made from the same HTML as the rich text.
+    markdown: () => { const holder = document.createElement("div"); holder.innerHTML = listDigest().html; return window.marinContentFormats(holder).markdown; },
+    csv: () => toCsv(exportItems("download")),
+  };
 
   /** Filesystem-safe date matching the digest header's own date format
    * ("Sep 22, 2026") — every downloaded filename uses it, so exports read
    * consistently with the in-app "Marin Mentions — {date}" heading. */
   function filenameDate() {
     return new Date().toLocaleString([], { month: "short", day: "numeric", year: "numeric" });
-  }
-
-  function triggerDownload(content, filename) {
-    marinDownload({ content, name: filename });
   }
 
   /** RFC 4180: quote a field (doubling any embedded quote) whenever it
@@ -1780,43 +1683,11 @@ document.addEventListener("DOMContentLoaded", () => {
     return [header, ...rows].map((row) => row.map(csvField).join(",")).join("\r\n");
   }
 
-  /** Same item-selection rule as copyDigestToClipboard(): clipped-only
-   * when anything's clipped, else everything currently filtered. */
-  function downloadMentionsCsv() {
-    const allFiltered = state.lastFilteredItems || [];
-    const items =
-      state.clippedItems.size > 0 ? allFiltered.filter((item) => state.clippedItems.has(item.id)) : allFiltered;
-    if (items.length === 0) {
-      announce("No mentions to download — adjust the filters first.");
-      return;
-    }
-    triggerDownload(toCsv(items), `Marin Mentions - ${filenameDate()}.csv`);
-    announce(`Downloaded ${items.length} mention${items.length === 1 ? "" : "s"} as CSV.`);
-  }
-
-  function downloadChartPng(key) {
-    const chart = state.statsCharts[key];
-    if (!chart) return;
-    const title = chart.canvas.dataset.chartTitle || "Chart";
-    chartImage(chart.canvas).toBlob((blob) => {
-      if (blob) triggerDownload(blob, `Marin Mentions - ${title} - ${filenameDate()}.png`);
-    });
-  }
-
-  // Shared by downloadAllChartPngs()/buildStatsSummaryText()/
+  // Shared by buildStatsSummaryText()/
   // buildStatsSummaryHtml() below — every canvas-based chart on the Stats
   // page (Trending Topics is a table, not a canvas, so it's not part of
   // this list; the KPI row likewise has nothing to export as an image).
   const STATS_CHART_KEYS = ["timeline", "sources", "monitors", "authors", "socialAccounts", "places"];
-
-  function downloadAllChartPngs() {
-    // A tiny stagger between triggers — some browsers only reliably allow
-    // one programmatic download per tick without treating the rest as
-    // unrequested/blocked, even within the same click's user activation.
-    STATS_CHART_KEYS.forEach((key, index) => {
-      setTimeout(() => downloadChartPng(key), index * 150);
-    });
-  }
 
   /** describeChart() sets aria-label to "{title}. {summary}" (or just
    * "{title}" if there's nothing to summarize) — strip the leading title
@@ -1887,25 +1758,6 @@ document.addEventListener("DOMContentLoaded", () => {
     );
   }
 
-  /** Copies all three charts (each embedded as a real image, not just
-   * described in text) plus a text summary, using the
-   * shared marinCopyRich the news digest uses — see buildStatsSummaryHtml()'s
-   * comment on why the HTML is built this way. */
-  async function copyStatsToClipboard() {
-    const text = buildStatsSummaryText();
-    if (elements.copyFallback) elements.copyFallback.hidden = true;
-
-    try {
-      const copied = await marinCopyRich(text, buildStatsSummaryHtml());
-      if (!copied) throw new Error("The browser did not copy");
-      announce("Copied charts to clipboard.");
-    } catch (error) {
-      console.error(error);
-      showCopyFallback(text);
-      announce("Couldn't copy automatically — select the text below and copy it manually.");
-    }
-  }
-
   // Rebuild charts when the color scheme changes so their text and grid follow it.
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => {
     Object.values(state.statsCharts).forEach((chart) => chart?.destroy());
@@ -1913,35 +1765,9 @@ document.addEventListener("DOMContentLoaded", () => {
     renderFeed();
   });
 
-  // A link styled as a button should also answer the Space key, as a button does.
-  elements.rssFeedLink?.addEventListener("keydown", (event) => {
-    if (event.key === " " && elements.rssFeedLink.hasAttribute("href")) {
-      event.preventDefault();
-      elements.rssFeedLink.click();
-    }
-  });
-
-  elements.copyEmailButton?.addEventListener("click", (event) => {
-    const choice = event.target.closest("[data-copy-digest]");
-    if (choice) copyDigestToClipboard(choice.dataset.copyDigest);
-  });
-  elements.copyLinkButton?.addEventListener("click", copyCurrentLink);
-  elements.copyStatsButton?.addEventListener("click", copyStatsToClipboard);
-  elements.downloadDataButton?.addEventListener("click", downloadMentionsCsv);
-  elements.downloadAllPngButton?.addEventListener("click", downloadAllChartPngs);
-  document.querySelectorAll("[data-chart-download]").forEach((button) => {
-    button.addEventListener("click", () => downloadChartPng(button.dataset.chartDownload));
-  });
-
   // Delegated: #media-feed's cards are fully re-rendered on every filter
   // change, so listeners are attached once here rather than per-card.
   elements.feed?.addEventListener("click", (event) => {
-    const copyItemButton = event.target.closest("[data-copy-item]");
-    if (copyItemButton) {
-      const item = state.data?.items.find((i) => i.id === copyItemButton.dataset.copyItem);
-      if (item) copyItemContentsToClipboard(item, copyItemButton);
-      return;
-    }
     const badge = event.target.closest("[data-filter-monitor]");
     if (!badge) return;
     selectOnlyMonitor(badge.dataset.filterMonitor);

@@ -34,6 +34,7 @@
 
       <section id="latest" class="app-page-heading" data-tab-section="latest">
         <h2 class="visually-hidden">Latest</h2>
+        <marin-actions context="page"></marin-actions>
 
         <form id="filters" class="search-layout" aria-label="Filter">
           <div class="search-side" data-filter-column="filters.json" data-filter-name="latest"></div>
@@ -59,36 +60,14 @@
             </div>
 
             <div class="action-toolbar" id="results-toolbar">
-              <div class="action-group" role="group" aria-label="Chart actions">
-                <button type="button" class="action-button" id="copy-stats-button" hidden aria-label="Copy" title="Copy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button>
-                <button type="button" class="action-button" id="download-all-png-button" hidden aria-label="Download all charts as PNG" title="Download all charts as PNG"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></button>
-              </div>
-              <div class="action-group" role="group" aria-label="Copy, share and export">
-                <button type="button" class="action-button" id="copy-link-button" aria-label="Copy link" title="Copy link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button>
-                <span id="copy-format-field">
+              <span id="copy-format-field">
                 <label class="visually-hidden" for="copy-format-select">Copy format</label>
                 <select id="copy-format-select" class="mm-copy-format">
                   <option value="news-releases">News + releases</option>
                   <option value="releases-news">Releases + news</option>
                 </select>
               </span>
-                <div class="menu" id="copy-email-menu">
-                  <button type="button" class="action-button menu-toggle" data-icon="copy" aria-expanded="false" aria-controls="copy-email-panel" aria-label="Copy, choose a format" title="Copy"><svg class="menu-toggle__caret" aria-hidden="true" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></button>
-                  <div id="copy-email-panel" class="menu-panel" hidden>
-                    <button type="button" data-button-kind="menu-item" data-copy-digest="text" aria-label="Copy rich text">Text</button>
-                    <button type="button" data-button-kind="menu-item" data-copy-digest="html" aria-label="Copy HTML source">HTML</button>
-                    <button type="button" data-button-kind="menu-item" data-copy-digest="markdown" aria-label="Copy Markdown">Markdown</button>
-                  </div>
-                </div>
-                <button type="button" class="action-button" id="download-data-button" aria-label="Download CSV" title="Download CSV"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></button>
-                <a role="button" class="action-button" id="rss-feed-link" target="_blank" rel="noreferrer" aria-label="RSS feed (opens in a new tab)" title="RSS feed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg></a>
-              </div>
-            </div>
-            <p class="app-help-text" id="rss-feed-status" role="status"></p>
-
-            <div class="mm-copy-fallback" id="copy-fallback" hidden>
-              <label for="copy-fallback-text">Couldn't copy automatically — select the text below and copy it manually (Ctrl/Cmd+C)</label>
-              <textarea id="copy-fallback-text" readonly rows="8"></textarea>
+              <marin-actions id="list-actions" context="results" actions="share bookmark"></marin-actions>
             </div>
 
             <div class="mm-select-all" id="select-all-field">
@@ -117,46 +96,46 @@
             </div>
 
             <div class="mm-stats-grid" id="stats-grid" hidden>
-              <div class="app-card">
+              <div class="app-card" id="stats-timeline-card">
                 <h3>Mentions over time</h3>
                 <canvas id="stats-timeline-chart" role="img" data-chart-title="Mentions over time" aria-label="Mentions over time"></canvas>
-                <button type="button" class="action-button mm-chart-download" data-chart-download="timeline" aria-label="Download timeline chart as PNG" title="Download timeline chart as PNG"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></button>
+                <marin-actions context="chart" for="#stats-timeline-card" actions="copy download" copy="image" download="png" item="the mentions over time chart" file-name="Marin Mentions - Mentions over time"></marin-actions>
               </div>
-              <div class="app-card">
+              <div class="app-card" id="stats-monitors-card">
                 <h3>Top subjects</h3>
                 <canvas id="stats-monitors-chart" role="img" data-chart-title="Top subjects" aria-label="Top subjects"></canvas>
-                <button type="button" class="action-button mm-chart-download" data-chart-download="monitors" aria-label="Download monitors chart as PNG" title="Download monitors chart as PNG"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></button>
+                <marin-actions context="chart" for="#stats-monitors-card" actions="copy download" copy="image" download="png" item="the top subjects chart" file-name="Marin Mentions - Top subjects"></marin-actions>
               </div>
               <div class="app-card">
                 <h3>Trending topics</h3>
                 <p class="app-help-text">Compares the current time filter to the same-length period right before it. Not shown for "All available data" — there's no fixed-length period to compare against.</p>
                 <div class="app-table-wrap" id="stats-trending-wrap"></div>
               </div>
-              <div class="app-card">
+              <div class="app-card" id="stats-places-card">
                 <h3>Coverage by town &amp; district</h3>
                 <canvas id="stats-places-chart" role="img" data-chart-title="Coverage by town and district" aria-label="Coverage by town and district"></canvas>
-                <button type="button" class="action-button mm-chart-download" data-chart-download="places" aria-label="Download places chart as PNG" title="Download places chart as PNG"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></button>
+                <marin-actions context="chart" for="#stats-places-card" actions="copy download" copy="image" download="png" item="the coverage by town and district chart" file-name="Marin Mentions - Coverage by town and district"></marin-actions>
               </div>
 
               <h2 class="mm-stats-section-heading">News</h2>
-              <div class="app-card">
+              <div class="app-card" id="stats-sources-card">
                 <h3>Top sources</h3>
                 <canvas id="stats-sources-chart" role="img" data-chart-title="Top sources" aria-label="Top sources"></canvas>
-                <button type="button" class="action-button mm-chart-download" data-chart-download="sources" aria-label="Download sources chart as PNG" title="Download sources chart as PNG"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></button>
+                <marin-actions context="chart" for="#stats-sources-card" actions="copy download" copy="image" download="png" item="the top sources chart" file-name="Marin Mentions - Top sources"></marin-actions>
               </div>
-              <div class="app-card">
+              <div class="app-card" id="stats-authors-card">
                 <h3>Top journalists</h3>
                 <p class="app-help-text">News bylines only (not social posts) — based on whatever authorship each feed itself provides. Google News strips authorship, so its stories won't appear here either.</p>
                 <canvas id="stats-authors-chart" role="img" data-chart-title="Top journalists" aria-label="Top journalists"></canvas>
-                <button type="button" class="action-button mm-chart-download" data-chart-download="authors" aria-label="Download authors chart as PNG" title="Download authors chart as PNG"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></button>
+                <marin-actions context="chart" for="#stats-authors-card" actions="copy download" copy="image" download="png" item="the top journalists chart" file-name="Marin Mentions - Top journalists"></marin-actions>
               </div>
 
               <h2 class="mm-stats-section-heading">Social</h2>
-              <div class="app-card">
+              <div class="app-card" id="stats-socialAccounts-card">
                 <h3>Top social accounts</h3>
                 <p class="app-help-text">Bluesky accounts, ranked by number of posts.</p>
                 <canvas id="stats-social-chart" role="img" data-chart-title="Top social accounts" aria-label="Top social accounts"></canvas>
-                <button type="button" class="action-button mm-chart-download" data-chart-download="socialAccounts" aria-label="Download socialAccounts chart as PNG" title="Download socialAccounts chart as PNG"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></button>
+                <marin-actions context="chart" for="#stats-socialAccounts-card" actions="copy download" copy="image" download="png" item="the top social accounts chart" file-name="Marin Mentions - Top social accounts"></marin-actions>
               </div>
             </div>
 
@@ -201,7 +180,7 @@
 
           <h3>Charts</h3>
           <p>Click the <strong>Reports</strong> button to build a report from the coverage Marin Mentions has found. Pick a date range, choose the coverage you want, put it in sections, then press <strong>Copy for Word</strong> and paste it into a Word document. You can also save the report as a file and open it again later. Reports you are working on are kept in your browser only.</p>
-          <p>Click the <strong>Stats</strong> button to see charts instead of the list &mdash; a summary row of key numbers, how many mentions came in over time, which topics and places came up most often (including which topics are trending compared to the period right before), a <strong>News</strong> section (top outlets and reporters) and a <strong>Social</strong> section (top Bluesky accounts). The charts match whatever you're currently filtering by. Each chart has its own <strong>PNG</strong> button to save it as an image; <strong>All PNG</strong> saves every chart at once; <strong>Copy</strong> puts every chart on your clipboard so you can paste them into an email or chat message. (The summary row and the Trending Topics table aren't charts, so they're not included in PNG/Copy &mdash; copy that table's numbers by hand if you need them elsewhere.)</p>
+          <p>Click the <strong>Stats</strong> button to see charts instead of the list &mdash; a summary row of key numbers, how many mentions came in over time, which topics and places came up most often (including which topics are trending compared to the period right before), a <strong>News</strong> section (top outlets and reporters) and a <strong>Social</strong> section (top Bluesky accounts). The charts match whatever you're currently filtering by. Each chart has its own <strong>Copy</strong> and <strong>Download</strong> buttons for its image. The <strong>Copy</strong> button above the charts puts every chart on your clipboard so you can paste them into an email or chat message. (The summary row and the Trending Topics table aren't charts, so they're not included &mdash; copy that table's numbers by hand if you need them elsewhere.)</p>
 
           <h3>Things to know</h3>
           <ul>

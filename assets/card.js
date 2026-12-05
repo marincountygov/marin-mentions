@@ -36,24 +36,9 @@
       .join("")}</div>`;
   }
 
+  /** The shell's card buttons (<marin-actions>): Copy the story and Share its link. assets/app.js gives Copy its words. */
   function copyButtons(item, heading) {
-    return (
-      `<div class="mm-card__copy-actions"><div class="action-group" role="group" aria-label="Actions: ${escapeHtml(heading)}">` +
-      // data-copy-item (not data-copy-value/data-copy-html) — this button
-      // is wired up by its own dedicated listener (assets/app.js), via
-      // copyItemContentsToClipboard(), so it can drive its own checkmark and
-      // fall back to the manual-copy box. It copies through the shell's
-      // marinCopyRich, which keeps the article title's link.
-      `<button type="button" class="copy-button" data-copy-item="${escapeHtml(item.id)}" aria-label="Copy article: ${escapeHtml(heading)}">` +
-      `<svg class="copy-icon" aria-hidden="true" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>` +
-      `<svg class="copy-check-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>` +
-      `</button>` +
-      `<button type="button" class="copy-button" data-copy-value="${escapeHtml(item.url)}" data-copy-announce="Copied link to clipboard." aria-label="Copy link to: ${escapeHtml(heading)}">` +
-      `<svg class="copy-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>` +
-      `<svg class="copy-check-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>` +
-      `</button>` +
-      `</div></div>`
-    );
+    return `<marin-actions context="card" actions="copy share" copy="text" item="${escapeHtml(heading)}" url="${escapeHtml(item.url)}" data-copy-item="${escapeHtml(item.id)}"></marin-actions>`;
   }
 
   /** Shown once a card is clipped — attributes it to the official County release it's reporting on. `options` is the

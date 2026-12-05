@@ -176,8 +176,8 @@ def run(base, page):
     require(page.is_visible("#latest-filter-panel-toggle [data-filter-icon=open]") and not page.is_visible("#latest-filter-panel-toggle [data-filter-icon=closed]"), "Open filters show the panel-right-open icon")
     require(abs(page.evaluate("document.getElementById('latest-filter-panel-toggle').getBoundingClientRect().right - document.getElementById('latest-filter-panel').getBoundingClientRect().right")) < 1,
             "Open, the button sits at the right edge of the filter column")
-    require(page.locator("#latest-filter-panel-toggle").evaluate(LOOK) == page.locator("#media-feed .action-group").first.evaluate(LOOK),
-            "Same border and radius as the card button group")
+    require(page.locator("#latest-filter-panel-toggle").evaluate(LOOK) == page.locator("#media-feed .action-button").first.evaluate(LOOK),
+            "Same border and radius as the card buttons")
 
     # An active filter is counted in the name, and hiding the panel keeps it applied.
     page.fill("#filter-search", "marin")
@@ -253,21 +253,25 @@ def run(base, page):
     # byte-order mark so Excel reads accents and apostrophes.
     page.goto(base + "?time=all")
     page.wait_for_selector("#media-feed > li")
-    page.click("#copy-email-menu .menu-toggle")
-    page.click("#copy-email-menu [data-copy-digest='text']")
-    page.wait_for_function("/Copied/.test(document.querySelector('#app-status-message')?.textContent || '')")
+    status = "document.querySelector('#list-actions .action-status')"
+    page.click("#list-actions [data-marin-action=copy]")
+    page.click("#list-actions [data-marin-action=copy] + .menu-panel button[data-format=text]")
+    page.wait_for_function(f"() => /Copied/.test({status}?.textContent || '')")
     html = page.evaluate("""async () => { const [item] = await navigator.clipboard.read(); return await (await item.getType('text/html')).text(); }""")
     require("style=" not in html, f"The copied digest carries no page styles: {html[:200]}")
     for choice, marker in (("html", "<"), ("markdown", "](")):
-        page.evaluate("document.querySelector('#app-status-message').textContent = ''")
-        page.click("#copy-email-menu .menu-toggle")
-        page.click(f"#copy-email-menu [data-copy-digest='{choice}']")
-        page.wait_for_function("/Copied/.test(document.querySelector('#app-status-message')?.textContent || '')")
+        page.evaluate(f"{status}.textContent = ''")
+        page.click("#list-actions [data-marin-action=copy]")
+        page.click(f"#list-actions [data-marin-action=copy] + .menu-panel button[data-format={choice}]")
+        page.wait_for_function(f"() => /Copied/.test({status}?.textContent || '')")
         copied = page.evaluate("navigator.clipboard.readText()")
         require(marker in copied, f"Copy as {choice} puts {choice} on the clipboard: {copied[:200]}")
-    require(not page.evaluate("[...document.querySelectorAll('#copy-email-menu [data-copy-digest]')].some(b => b.closest('.menu-panel').hidden === false)"), "The Copy menu closes after a choice")
+    require(page.locator("#list-actions .menu-panel:not([hidden])").count() == 0, "The Copy menu closes after a choice")
+    require(page.locator("#media-feed > li marin-actions [data-marin-action=copy]").count() == page.locator("#media-feed > li").count(), "A Copy button on every card")
+    page.click("#media-feed > li >> nth=0 >> marin-actions [data-marin-action=copy]")
+    page.wait_for_function(f"() => /^Copied /.test({status}?.textContent || '')")
     with page.expect_download() as info:
-        page.click("#download-data-button")
+        page.click("#list-actions [data-marin-action=download]")
     require(Path(info.value.path()).read_bytes().startswith(b"\xef\xbb\xbf"), "The CSV download starts with a byte-order mark")
 
 

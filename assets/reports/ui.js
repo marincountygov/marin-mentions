@@ -803,25 +803,24 @@
   }
 
   // Report
-  function download(filename, type, text) {
-    marinDownload({ content: text, name: filename, type: type });
+  // The file's name without its extension: the shell adds that.
+  function fileName() {
+    return (ui.report.title || 'report').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() + '-' + ui.report.period.end;
   }
 
-  function fileName(ext) {
-    return (ui.report.title || 'report').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() + '-' + ui.report.period.end + '.' + ext;
-  }
-
-  // Put HTML and plain text on the clipboard through the shared copy (clean HTML, no page styles).
-  function copyHtml(html, text) {
-    return ui.host.copyRich('<html><body>' + html + '</body></html>', text);
-  }
-
-  async function copyReport(key, onlySectionId) {
-    const html = Render.renderReport(ui.report, { onlySectionId: onlySectionId });
-    const text = Render.toPlainText(ui.report, { onlySectionId: onlySectionId });
-    const ok = await copyHtml(html, text);
-    say(key, ok ? (onlySectionId ? 'Section copied. Paste it into Word.' : 'Report copied. Paste it into Word.')
-      : "Couldn't copy automatically. Select the text in the box below and copy it.");
+  // Copy (rich text for Word, with plain text) and Download (a web page, or the report file to open later) are the
+  // shell's buttons; the shell says what happened.
+  function reportActions() {
+    const r = ui.report;
+    return window.marinActions(h('div', {}), {
+      context: 'section', actions: ['copy', 'download'], copy: ['text'], download: ['page', 'report'], item: 'the report',
+      formats: {
+        text: () => Render.toPlainText(r, {}),
+        html: () => Render.renderReport(r, {}),
+        page: { label: 'HTML', as: 'html', fileName: fileName(), make: () => Render.standaloneHtml(r) },
+        report: { label: 'Report file (JSON)', as: 'json', fileName: fileName(), make: () => Core.toJson(r) },
+      },
+    });
   }
 
   function reportScreen() {
@@ -830,12 +829,9 @@
     root.append(h('h3', { id: 'rp-heading', tabindex: '-1', 'data-key': 'stage-heading', text: 'Your report' }));
     root.append(stepActions('organize', null));
     root.append(h('div', { class: 'mm-rp-actions' }, [
-      button('Copy for Word', 'copy-report', () => copyReport('copy-report')),
-      button('Download HTML', 'download-html', () => { download(fileName('html'), 'text/html', Render.standaloneHtml(r)); say('copy-report', 'Downloaded the report as an HTML file.'); }),
-      button('Download report file', 'download-json', () => { download(fileName('json'), 'application/json', Core.toJson(r)); say('copy-report', 'Downloaded the report file. Use it later with "Open a saved report".'); }),
+      reportActions(),
       button('Close report', 'close-report', () => { ui.report = null; ui.errors = []; render('stage-heading'); }),
     ]));
-    root.append(status('copy-report'));
     root.append(h('p', { class: 'app-help-text', 'data-save-warning': true, text: ui.saveWarning }));
     const doc = h('div', { class: 'mm-rp-doc', id: 'report-document' });
     doc.innerHTML = Render.renderReport(r); // every value is escaped by the renderer
