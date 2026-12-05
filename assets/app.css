@@ -91,16 +91,6 @@
   font-weight: 400;
 }
 
-.mm-copy-fallback {
-  margin: 0 0 1rem;
-}
-
-.mm-copy-fallback textarea {
-  width: 100%;
-  font-family: monospace;
-  font-size: 0.8125rem;
-}
-
 .mm-select-all {
   margin: 0 0 0.5rem;
 }
@@ -226,18 +216,6 @@
   color: var(--app-accent);
 }
 
-/* The per-card copy buttons below the monitor badges (copy article contents,
-   copy link) — vendor/marinos/marinos.css .copy-button icon buttons (same base as
-   the Updates feature's copy button), laid out side by side. Scoped here
-   (not in the shared bundle) to give them a visible border and background
-   like the Updates feature's bordered copy button, since every other,
-   genuinely icon-only use of .copy-button elsewhere should stay unaffected. */
-.mm-card__copy-actions {
-  display: flex;
-  gap: 0.25rem;
-  margin-top: 0.25rem;
-}
-
 /* Shown only once a card is clipped (see .mm-card__select) — attributes it
    to the official County release it's reporting on. */
 .mm-card__release {
@@ -290,11 +268,6 @@
 
 .mm-stats-grid canvas {
   max-height: 320px;
-}
-
-.mm-chart-download {
-  display: flex;
-  margin: 0.75rem auto 0;
 }
 
 .mm-stats-kpis {
@@ -549,14 +522,9 @@
 }
 
 /* Each report step ends with Previous and Next. Next is the solid main action and ends with an arrow; Previous is a
-   quiet icon button like Copy and Download, 44 px square. */
+   quiet icon button like Copy and Download. */
 .mm-rp-actions {
   align-items: center;
-}
-
-.mm-rp-actions .action-button[data-icon="arrow-left"] {
-  min-width: 2.75rem;
-  min-height: 2.75rem;
 }
 
 /* While only the newest mentions are on screen, what needs every mention is dimmed and cannot be reached (see holdForPreview). */

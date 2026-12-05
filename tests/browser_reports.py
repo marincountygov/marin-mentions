@@ -156,34 +156,30 @@ def run(base, context, page, problems):
     stat_headings = doc.locator("h3").all_inner_texts()
     require(stat_headings[:1] == ["Totals"] and "Top news sources" in stat_headings and "Top subjects" not in stat_headings, f"Stats charts: {stat_headings}")
 
-    # Copy for Word puts HTML and plain text on the clipboard, with a message under the button.
-    page.get_by_role("button", name="Copy for Word").click()
-    page.locator("[data-status-for=copy-report]").filter(has_text="Report copied. Paste it into Word.").wait_for()
+    # Copy puts HTML and plain text on the clipboard, with the shell's message under the buttons.
+    group = "#reports-root marin-actions"
+    page.click(f"{group} [data-marin-action=copy]")
+    page.locator(f"{group} .action-status").filter(has_text="Copied").wait_for()
     clip = page.evaluate("""async () => { const items = await navigator.clipboard.read(); const out = {};
         for (const item of items) for (const type of item.types) out[type] = await (await item.getType(type)).text(); return out; }""")
     require("text/html" in clip and "text/plain" in clip, f"Clipboard flavors: {list(clip)}")
     require("<h1>" in clip["text/html"] and '<table border="1"' in clip["text/html"], "Clipboard HTML structure")
     require("class=" not in clip["text/html"] and "style=" not in clip["text/html"], "Clipboard HTML has no classes or styles")
-    require("<button" not in clip["text/html"].lower() and "Copy for Word" not in clip["text/html"], "Controls leaked into the clipboard")
+    require("<button" not in clip["text/html"].lower() and "action-button" not in clip["text/html"], "Controls leaked into the clipboard")
     require("Marin Media Coverage and Outreach Report" in clip["text/plain"], "Plain text fallback")
     require(page.get_by_text("Copy one section").count() == 0, "The Copy one section list should be gone")
     require(page.get_by_text("PDF is not available").count() == 0, "No PDF note")
     require(page.get_by_text("open through Google News").count() == 0, "No Google News notice")
-    page.mouse.move(0, 0)  # leave the button and drop focus, so hover and focus colors do not count
-    page.evaluate("document.activeElement.blur()")
-    page.wait_for_timeout(300)
-    colors = page.evaluate("""() => ['Copy for Word', 'Download HTML', 'Download report file'].map((label) => {
-        const b = [...document.querySelectorAll('#reports-root button')].find((x) => x.textContent === label);
-        const cs = getComputedStyle(b); return cs.backgroundColor + '|' + cs.color; })""")
-    require(len(set(colors)) == 1, f"Copy for Word should match the other buttons: {colors}")
 
     # Downloads: HTML and the report file.
     with page.expect_download() as info:
-        page.get_by_role("button", name="Download HTML").click()
+        page.click(f"{group} [data-marin-action=download]")
+        page.click(f"{group} [data-marin-action=download] + .menu-panel button[data-format=page]")
     html_text = Path(info.value.path()).read_text(encoding="utf-8")
     require(html_text.startswith("<!doctype html>") and "Reports" not in html_text.split("<body>")[1][:200], "Standalone HTML")
     with page.expect_download() as info:
-        page.get_by_role("button", name="Download report file").click()
+        page.click(f"{group} [data-marin-action=download]")
+        page.click(f"{group} [data-marin-action=download] + .menu-panel button[data-format=report]")
     saved = Path(info.value.path())
     data = json.loads(saved.read_text(encoding="utf-8"))
     require(data["schemaVersion"] == "1.0" and data["period"]["end"] == "2026-10-13", "Report file contents")
