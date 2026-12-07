@@ -48,6 +48,7 @@ document.addEventListener("DOMContentLoaded", () => {
     contentTabs: document.querySelector("#content-tabs"),
     contentTabRow: document.querySelector("#content-tab-row"),
     statsToggle: document.querySelector("#stats-toggle"),
+    sort: document.querySelector("#list-sort"),
     reportsToggle: document.querySelector("#reports-toggle"),
     reportsPanel: document.querySelector("#reports-panel"),
     statsGrid: document.querySelector("#stats-grid"),
@@ -211,19 +212,19 @@ document.addEventListener("DOMContentLoaded", () => {
     updateActions();
   }
 
-  /** Copy, Download, Share, Bookmark and RSS are the shell's buttons (<marin-actions id="list-actions">). This gives them
+  /** Copy, Download, Share, Bookmark, Print and RSS are the shell's buttons (<marin-actions id="list-actions">). This gives them
    * what they hold for the view that is open; the shell says what happened. */
   function updateActions() {
     const group = document.getElementById("list-actions");
     if (!group) return;
     if (!window.marinActions) { document.addEventListener("DOMContentLoaded", updateActions, { once: true }); return; }
     if (state.statsView) {
-      window.marinActions(group, { actions: ["copy", "share", "bookmark"], copy: ["text"], feed: "",
+      window.marinActions(group, { actions: ["copy", "share", "bookmark", "print"], copy: ["text"], feed: "",
         formats: { text: () => buildStatsSummaryText(), html: () => buildStatsSummaryHtml() } });
     } else if (state.reportsView) {
-      window.marinActions(group, { actions: ["share", "bookmark"], feed: "" });
+      window.marinActions(group, { actions: ["share", "bookmark", "print"], feed: "" });
     } else {
-      window.marinActions(group, { actions: ["copy", "download", "share", "bookmark", "rss"], copy: ["text", "html", "markdown"],
+      window.marinActions(group, { actions: ["copy", "download", "share", "bookmark", "print", "rss"], copy: ["text", "html", "markdown"],
         download: ["csv"], feed: state.rssHref || "", fileName: `Marin Mentions - ${filenameDate()}`, formats: LIST_FORMATS });
     }
   }
@@ -770,7 +771,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function renderFeed() {
     if (!state.data || !elements.feed) return;
+    // data.json lists the newest first. Copy and CSV give the list in the order on screen.
     const items = state.data.items.filter(matchesFilters);
+    if (elements.sort?.value === "oldest") items.reverse();
     state.lastFilteredItems = items;
 
     const counts = { news: 0, video: 0, social: 0 };
@@ -797,7 +800,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // A new choice of filters starts again at the first batch; clipping or refreshing keeps what is open.
     // The count, Select all, Copy and CSV work on every match, drawn or not.
-    const chosen = JSON.stringify([elements.column?.filterState, state.time, state.contentType]);
+    const chosen = JSON.stringify([elements.column?.filterState, state.time, state.contentType, elements.sort?.value]);
     if (chosen !== state.shownFor) {
       state.shownFor = chosen;
       state.shown = PAGE;
@@ -836,6 +839,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const replacesList = state.statsView || state.reportsView;
     if (elements.feed) elements.feed.hidden = replacesList;
     if (elements.selectAllField) elements.selectAllField.hidden = replacesList;
+    if (elements.sort) elements.sort.hidden = replacesList;
     renderMoreButton((state.lastFilteredItems || []).length);
     if (elements.statsGrid) elements.statsGrid.hidden = !state.statsView;
     if (elements.statsKpis) elements.statsKpis.hidden = !state.statsView;
@@ -849,9 +853,9 @@ document.addEventListener("DOMContentLoaded", () => {
       const shown = state.reportsView ? "report" : state.time;
       if (elements.column.filterState.groups.time !== shown) elements.column.setValue("time", shown);
     }
-    // The "Showing: ..." line and the Copy / Link / CSV / RSS buttons describe the list, so
-    // they step aside while the report builder is open.
-    document.querySelectorAll(".mm-results-summary, #results-toolbar .action-group, #rss-feed-status").forEach((node) => {
+    // The "Showing: ..." line describes the list, so it steps aside while the report builder is open. The page's buttons
+    // stay (Share, Bookmark and Print there).
+    document.querySelectorAll(".mm-results-summary, #rss-feed-status").forEach((node) => {
       node.hidden = state.reportsView;
     });
     loadViewLibraries();
@@ -1879,6 +1883,8 @@ document.addEventListener("DOMContentLoaded", () => {
     syncUrlFromState();
     renderFeed();
   });
+
+  elements.sort?.addEventListener("marin-sort", () => renderFeed());
 
   // Every change in the filter column (search, time, subjects, sources, Reset) lands here. Reset also puts the
   // content-type tab back on All and leaves Stats; the column says "Filters reset." itself.
