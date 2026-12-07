@@ -34,7 +34,6 @@
 
       <section id="latest" class="app-page-heading" data-tab-section="latest">
         <h2 class="visually-hidden">Latest</h2>
-        <marin-actions context="page"></marin-actions>
 
         <form id="filters" class="search-layout" aria-label="Filter">
           <div class="search-side" data-filter-column="filters.json" data-filter-name="latest"></div>
@@ -60,6 +59,7 @@
             </div>
 
             <div class="action-toolbar" id="results-toolbar">
+              <marin-sort id="list-sort" for="#media-feed" choices="newest oldest"></marin-sort>
               <span id="copy-format-field">
                 <label class="visually-hidden" for="copy-format-select">Copy format</label>
                 <select id="copy-format-select" class="mm-copy-format">
@@ -67,7 +67,7 @@
                   <option value="releases-news">Releases + news</option>
                 </select>
               </span>
-              <marin-actions id="list-actions" context="results" actions="share bookmark"></marin-actions>
+              <marin-actions id="list-actions" context="page" for="#media-feed" actions="share bookmark print"></marin-actions>
             </div>
 
             <div class="mm-select-all" id="select-all-field">
