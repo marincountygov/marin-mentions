@@ -208,7 +208,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } else if (state.reportsView) {
       window.marinActions(group, { actions: ["share", "bookmark", "print"], feed: "" });
     } else {
-      window.marinActions(group, { actions: ["copy", "download", "share", "bookmark", "print", "rss"], copy: ["text", "releases", "html", "markdown"],
+      window.marinActions(group, { actions: ["copy", "download", "share", "bookmark", "print", "rss"], copy: Object.keys(COPY_FORMATS),
         download: ["csv"], feed: state.rssHref || "", fileName: `Marin Mentions - ${filenameDate()}`, formats: LIST_FORMATS });
     }
   }
@@ -1572,22 +1572,24 @@ document.addEventListener("DOMContentLoaded", () => {
     return items;
   }
 
-  function listDigest() {
-    return buildDigest(exportItems("copy"));
+  // Copy offers two orders, each as Text, HTML and Markdown: by story, or with the stories under the County release each is about.
+  function copyFormats(order, build, suffix = "") {
+    const digest = () => build(exportItems("copy"));
+    return {
+      [`text${suffix}`]: { label: `${order}: Text`, as: "text", make: () => digest().text, html: () => digest().html },
+      [`html${suffix}`]: { label: `${order}: HTML`, as: "html", make: () => digest().html },
+      // The Markdown is made from the same HTML as the rich text.
+      [`markdown${suffix}`]: { label: `${order}: Markdown`, as: "markdown", make: () => { const holder = document.createElement("div"); holder.innerHTML = digest().html; return window.marinContentFormats(holder).markdown; } },
+    };
   }
 
+  const COPY_FORMATS = {
+    ...copyFormats("News + releases", buildDigest),
+    ...copyFormats("Releases + news", buildReleasesFirstDigest, "-releases"),
+  };
+
   const LIST_FORMATS = {
-    text: { label: "News + releases", as: "text", make: () => listDigest().text, html: () => listDigest().html },
-    html: () => listDigest().html,
-    // The Markdown is made from the same HTML as the rich text.
-    markdown: () => { const holder = document.createElement("div"); holder.innerHTML = listDigest().html; return window.marinContentFormats(holder).markdown; },
-    // The same list, with the stories under the County release each is about.
-    releases: {
-      label: "Releases + news",
-      as: "text",
-      make: () => buildReleasesFirstDigest(exportItems("copy")).text,
-      html: () => buildReleasesFirstDigest(exportItems("copy")).html,
-    },
+    ...COPY_FORMATS,
     csv: () => toCsv(exportItems("download")),
   };
 

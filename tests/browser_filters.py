@@ -282,16 +282,31 @@ def run(base, page):
     require("style=" not in html, f"The copied digest carries no page styles: {html[:200]}")
     page.evaluate(f"{status}.textContent = ''")
     page.click("#list-actions [data-marin-action=copy]")
-    page.get_by_role("button", name="Releases + news").or_(page.get_by_role("menuitem", name="Releases + news")).click()
+    page.get_by_role("button", name="Releases + news: Text").or_(page.get_by_role("menuitem", name="Releases + news: Text")).click()
     page.wait_for_function(f"() => /Copied/.test({status}?.textContent || '')")
     require(page.evaluate("async () => { const [item] = await navigator.clipboard.read(); return item.types.includes('text/html'); }"), "Releases + news copies rich text")
-    for choice, marker in (("html", "<"), ("markdown", "](")):
+    for choice, marker in (("html", "<"), ("markdown", "]("), ("html-releases", "<"), ("markdown-releases", "](")):
         page.evaluate(f"{status}.textContent = ''")
         page.click("#list-actions [data-marin-action=copy]")
         page.click(f"#list-actions [data-marin-action=copy] + .menu-panel button[data-format={choice}]")
         page.wait_for_function(f"() => /Copied/.test({status}?.textContent || '')")
         copied = page.evaluate("navigator.clipboard.readText()")
         require(marker in copied, f"Copy as {choice} puts {choice} on the clipboard: {copied[:200]}")
+    # A story checked and matched to a release: the two orders differ, in every format.
+    page.check("#media-feed [data-clip-id] >> nth=0")
+    choices = page.locator("#media-feed .mm-card__release select >> nth=0")
+    if choices.locator("option").count() > 1:
+        choices.select_option(index=1)
+        for kind in ("text", "html", "markdown"):
+            copied = []
+            for choice in (kind, f"{kind}-releases"):
+                page.evaluate(f"{status}.textContent = ''")
+                page.click("#list-actions [data-marin-action=copy]")
+                page.click(f"#list-actions [data-marin-action=copy] + .menu-panel button[data-format={choice}]")
+                page.wait_for_function(f"() => /Copied/.test({status}?.textContent || '')")
+                copied.append(page.evaluate("navigator.clipboard.readText()"))
+            require("Release:" in copied[0] and copied[1].index("Release:") < copied[1].index("🟢") and copied[0].index("Release:") > copied[0].index("🟢"), f"The two {kind} orders: {copied}")
+    page.uncheck("#media-feed [data-clip-id] >> nth=0")
     require(page.locator("#list-actions .menu-panel:not([hidden])").count() == 0, "The Copy menu closes after a choice")
     require(page.locator("#media-feed > li marin-actions [data-marin-action=copy]").count() == page.locator("#media-feed > li").count(), "A Copy button on every card")
     page.click("#media-feed > li >> nth=0 >> marin-actions [data-marin-action=copy]")
