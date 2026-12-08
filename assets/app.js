@@ -208,7 +208,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } else if (state.reportsView) {
       window.marinActions(group, { actions: ["share", "bookmark", "print"], feed: "" });
     } else {
-      window.marinActions(group, { actions: ["copy", "download", "share", "bookmark", "print", "rss"], copy: ["text", "html", "markdown", "releases"],
+      window.marinActions(group, { actions: ["copy", "download", "share", "bookmark", "print", "rss"], copy: ["text", "releases", "html", "markdown"],
         download: ["csv"], feed: state.rssHref || "", fileName: `Marin Mentions - ${filenameDate()}`, formats: LIST_FORMATS });
     }
   }
@@ -1577,7 +1577,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   const LIST_FORMATS = {
-    text: () => listDigest().text,
+    text: { label: "News + releases", as: "text", make: () => listDigest().text, html: () => listDigest().html },
     html: () => listDigest().html,
     // The Markdown is made from the same HTML as the rich text.
     markdown: () => { const holder = document.createElement("div"); holder.innerHTML = listDigest().html; return window.marinContentFormats(holder).markdown; },
