@@ -147,6 +147,17 @@ def first_cards(base, browser):
     page.goto(base)
     page.wait_for_selector("#media-feed > li")
     require(not page.eval_on_selector("#latest .mm-tabs", "e => e.inert"), "Without first cards there is nothing to hold")
+    # Sources and Subjects are drawn when they are opened, from a tab or a link, not with the list.
+    page.wait_for_function("() => document.querySelector('#app-status-message').textContent === 'Loaded.'")
+    require(page.locator("#sources-table-wrap table, #monitors-list article").count() == 0, "The hidden tabs are not drawn with the list")
+    page.locator('#latest .mm-tabs [data-view="sources"]').click()
+    page.wait_for_selector("#sources-table-wrap tbody tr")
+    page.locator('#sources .mm-tabs [data-view="monitors"]').click()
+    page.wait_for_selector("#monitors-list article")
+    for tab, drawn in (("sources", "#sources-table-wrap tbody tr"), ("monitors", "#monitors-list article")):
+        page.goto("about:blank")
+        page.goto(base + "#" + tab)
+        page.wait_for_selector(drawn)
     context.close()
 
 

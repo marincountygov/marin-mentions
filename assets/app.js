@@ -332,12 +332,12 @@ document.addEventListener("DOMContentLoaded", () => {
       const response = await fetch(`data.json?t=${Date.now()}`);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       state.data = await response.json();
-      holdForPreview(false);
       state.officialSourceIds = computeOfficialSourceIds();
       state.releases = computeReleases();
       if (!isRefresh) applyStateFromUrl();
       updateRssFeedLink();
-      renderAll();
+      await renderAll();
+      holdForPreview(false);
       window.ReportsUI?.init(reportsHost);
       window.ReportsUI?.refresh();
       announce(isRefresh ? "Refreshed." : "Loaded.");
@@ -350,14 +350,29 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  function renderAll() {
+  /** Lets the browser answer a tap or scroll before the next piece of work. */
+  const pause = () => new Promise((resolve) => setTimeout(resolve));
+
+  // Drawn in steps with a pause between: in one go it blocks a slow phone for half a second.
+  async function renderAll() {
+    await pause(); // after data.json is read, itself a long piece of work
     renderLastUpdated();
     // The filter column is drawn once its own file has loaded, which can be before or after data.json arrives.
     if (elements.column?.setOptions) offerFilterOptions();
     else whenReady(elements.column, () => { offerFilterOptions(); renderFeed(); });
-    renderFeed(); // also renders Stats, from the same filtered item list
-    renderSourcesTable();
-    renderMonitorsList();
+    await pause();
+    renderFeed(); // also renders Stats when it is open, from the same filtered item list
+    undrawnTabs.add("sources").add("monitors");
+    drawOpenTab();
+  }
+
+  // The Sources and Subjects tabs are over half of the page's elements, so each is drawn when it is open, not with the list.
+  const undrawnTabs = new Set();
+  function drawOpenTab() {
+    const tab = window.location.hash.slice(1);
+    if (!state.data || !undrawnTabs.delete(tab)) return;
+    if (tab === "sources") renderSourcesTable();
+    else renderMonitorsList();
   }
 
   function renderLastUpdated() {
@@ -765,13 +780,12 @@ document.addEventListener("DOMContentLoaded", () => {
     // needs to already be visible before renderStats() creates the charts
     // in it, or they'd size themselves against a hidden (0-width) canvas.
     syncStatsView();
-    // Stats gets its own filter pass: it counts Social too.
-    renderStats(state.data.items.filter((item) => passesFilters(item, { includeSocial: true })));
+    // Stats gets its own filter pass: it counts Social too. Only while it is open; openView() draws it when it opens.
+    if (state.statsView) renderStats(state.data.items.filter((item) => passesFilters(item, { includeSocial: true })));
   }
 
   /** Shows the charts in place of the mention list, or vice versa, per
-   * state.statsView. renderStats() itself keeps the charts current regardless of
-   * visibility, so this only ever needs to flip which one is hidden. */
+   * state.statsView. This only flips which one is hidden; renderFeed() draws the charts while they are open. */
   function syncStatsView() {
     // Stats and Reports each replace the mention list in place. Only one is on at a time.
     const replacesList = state.statsView || state.reportsView;
@@ -1833,7 +1847,7 @@ document.addEventListener("DOMContentLoaded", () => {
     event.preventDefault();
     chooseTab(link.dataset.view);
   }));
-  window.addEventListener("hashchange", syncTabs);
+  window.addEventListener("hashchange", () => { syncTabs(); drawOpenTab(); });
   syncTabs();
 
   elements.sort?.addEventListener("marin-sort", () => renderFeed());
