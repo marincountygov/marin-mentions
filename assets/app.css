@@ -22,42 +22,6 @@
   white-space: nowrap;
 }
 
-.mm-page-tabs {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  width: 100%;
-  max-width: var(--app-max-width);
-  margin: 0 auto;
-  padding: 0.5rem 1rem;
-  border-bottom: 1px solid var(--app-border);
-}
-
-.mm-page-tabs a {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--pico-border-radius);
-  text-decoration: none;
-  color: var(--app-text);
-}
-
-/* Raw --app-accent on its own 14% tint is only 3.6:1 in light mode, short of
-   AA's 4.5:1 (a Lighthouse color-contrast failure), so light mode darkens it
-   (6.2:1 on the tint over the page background). Dark mode's accent is already
-   a light blue that clears AA as plain text color (7.3:1), so it reverts. */
-.mm-page-tabs a[aria-current="page"] {
-  background: color-mix(in srgb, var(--app-accent) 14%, transparent);
-  color: color-mix(in srgb, var(--app-accent) 70%, black);
-  font-weight: 700;
-}
-
-@media (prefers-color-scheme: dark) {
-  .mm-page-tabs a[aria-current="page"] {
-    color: var(--app-accent);
-  }
-}
-
 /* Checkboxes are 24 px square (WCAG 2.5.8 target size), larger than Pico's default of about 18 px. */
 .mm-card__select input[type="checkbox"],
 .mm-select-all input[type="checkbox"] {
@@ -103,22 +67,37 @@
   color: var(--app-muted);
 }
 
-#content-tab-row,
-#source-type-tabs {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  border-bottom: 1px solid var(--app-border);
-  padding-bottom: 0.5rem;
-  margin-bottom: 1rem;
+/* The same tab row opens each section (Latest, Subjects, Sources); Reports and Stats are views of Latest. The tabs are links, so
+   the chosen one has aria-current instead of the shell's aria-selected. */
+.mm-tabs .tab-button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
 }
 
-/* The real tablist, inside #content-tab-row next to the Stats toggle (which
-   can't be inside it — a tablist may only contain tabs). */
-#content-tabs {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
+.mm-tabs .tab-button[aria-current="page"] {
+  background: var(--app-accent);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+@media (prefers-color-scheme: dark) {
+  .mm-tabs .tab-button[aria-current="page"] {
+    color: #101418;
+  }
+}
+
+/* The order Copy writes its list in: its own line, never among the action buttons. */
+.mm-copy-format {
+  width: auto;
+  margin: 0 0 0.75rem;
+}
+
+@media print {
+  .mm-tabs,
+  #copy-format-field {
+    display: none;
+  }
 }
 
 .mm-card__source {
@@ -130,16 +109,6 @@
    force onto it, so a source link actually reads as a link. */
 .mm-card__source a {
   color: var(--app-accent);
-}
-
-.mm-card__favicon {
-  width: 1rem;
-  height: 1rem;
-  margin-right: 0.375rem;
-  border: 1px solid var(--app-border);
-  border-radius: 0.25rem;
-  vertical-align: -0.15em;
-  background: var(--app-surface);
 }
 
 .mm-card__byline time {
@@ -531,12 +500,4 @@
 .mm-preview-held {
   opacity: 0.55;
   cursor: progress;
-}
-
-/* A card in the page as built has no photo (the page does not know the screen). On a wide screen it keeps the room the photo takes, so
-   the cards below do not move when the full list replaces it. */
-@media (min-width: 481px) {
-  .mm-card--image-space {
-    min-height: 11rem;
-  }
 }

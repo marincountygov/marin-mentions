@@ -44,7 +44,7 @@ Keep this copy list aligned with the workflow's **Stage static site** step. Requ
 
 ## Extend the application
 
-The app has its real workflow, not a starter section to replace. `#latest`, `#sources`, and `#monitors` are separate `data-tab-section` views. The App Shell renders the standard About, Security, Accessibility, and Updates views, header navigation, and footer from the custom elements in `index.html`. The app owns its secondary `#page-tabs` navigation and its filter/card/chart behavior.
+The app has its real workflow, not a starter section to replace. `#latest`, `#sources`, and `#monitors` are separate `data-tab-section` views. The App Shell renders the standard About, Security, Accessibility, and Updates views, header navigation, and footer from the custom elements in `index.html`. The app owns its tab row (`.mm-tabs`) and its filter/card/chart behavior.
 
 ## Use Marin App Shell
 

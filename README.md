@@ -77,7 +77,7 @@ build/normalize.js  ->  build/match.js  ->  build/dedupe.js
 An RSS reader fetches a URL and parses XML — it can't run `assets/app.js`, so a feed can only ever be one of a finite set of files built in advance, not an arbitrary combination of whatever's currently selected in the console. `build/feeds.js` builds three kinds of feed, all from the exact same matched/deduped/pruned item list that becomes `data.json`, written to `feeds/` next to it:
 
 - `feeds/all.xml` — everything.
-- `feeds/type-{news,video,social,official}.xml` — one per content-type tab (`official` mirrors the UI's cross-cutting official-source check, not a `sourceType` value).
+- `feeds/type-{news,video,social,official}.xml` — one per content type, kept for people who already subscribe; the page does not link to them (`official` mirrors the UI's cross-cutting official-source check, not a `sourceType` value).
 - `feeds/monitor-<id>.xml` — one per monitor in `config/monitors.yaml`.
 
 There's no feed for a source filter, search text, or more than one monitor at once — that's a static file per combination, which doesn't scale. The RSS button in the filter sidebar (`#rss-feed-link`) reflects this: `assets/app.js`'s `updateRssFeedLink()` disables it, with an explanation, for a filter state with no matching feed, rather than linking the nearest approximation.
@@ -211,7 +211,7 @@ There's no TypeScript in this repo (see "Stack" below), so this is documented ra
 ```text
 MediaItem = {
   id, platform, source, sourceId, sourceType ("news"|"video"|"social"),
-  title?, text?, author?, handle?, url, image?,
+  title?, text?, author?, handle?, url,
   publishedAt, matchedTerms: [], matchedMonitors: [],
   sourceMethod ("rss"|"google-news"|"youtube"|"bluesky"|"nextdoor"),
   engagement?: { likes, reposts, replies },

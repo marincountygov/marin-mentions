@@ -35,25 +35,6 @@ function authorNameFrom(item) {
   return match ? match[1].trim() : author;
 }
 
-function firstImageUrl(item) {
-  // RSS <enclosure>, Media RSS <media:content>/<media:thumbnail>, or a bare <image>.
-  const enclosure = item.enclosure;
-  if (enclosure) {
-    const list = Array.isArray(enclosure) ? enclosure : [enclosure];
-    const image = list.find((entry) => String(entry?.["@_type"] || "").startsWith("image/"));
-    if (image?.["@_url"]) return image["@_url"];
-  }
-  const mediaContent = item["media:content"];
-  if (mediaContent) {
-    const list = Array.isArray(mediaContent) ? mediaContent : [mediaContent];
-    const url = list.find((entry) => entry?.["@_url"])?.["@_url"];
-    if (url) return url;
-  }
-  const mediaThumbnail = item["media:thumbnail"];
-  if (mediaThumbnail?.["@_url"]) return mediaThumbnail["@_url"];
-  return undefined;
-}
-
 function stripHtml(html) {
   return String(html || "")
     .replace(/<[^>]*>/g, " ")
@@ -77,7 +58,6 @@ function parseFeed(xml) {
       publishedAt: textOf(item.pubDate) || textOf(item["dc:date"]),
       sourceName: textOf(item.source),
       sourceUrl: item.source?.["@_url"],
-      image: firstImageUrl(item),
       author: authorNameFrom(item),
     }));
   }
@@ -89,7 +69,7 @@ function parseFeed(xml) {
         ? entry.link.find((l) => l["@_rel"] === "alternate" || !l["@_rel"])?.["@_href"]
         : entry.link?.["@_href"];
       // YouTube's Atom feeds (and other Media RSS/Atom feeds) carry the
-      // thumbnail/description/author under <media:group> and <author> —
+      // description/author under <media:group> and <author> —
       // plain blog Atom feeds rarely have these, so this is a no-op there.
       const mediaGroup = entry["media:group"];
       return {
@@ -105,7 +85,6 @@ function parseFeed(xml) {
         // always). Prefer <published>; fall back to <updated> only for the
         // rare feed that omits it.
         publishedAt: textOf(entry.published || entry.updated),
-        image: mediaGroup?.["media:thumbnail"]?.["@_url"],
         author: textOf(entry.author?.name),
       };
     });

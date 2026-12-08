@@ -18,9 +18,8 @@ const path = require("path");
 
 const SITE_URL = "https://marincountygov.github.io/marin-mentions/";
 
-// Matches the UI's content-type tabs (index.html's data-content-type
-// buttons) minus "all", which is handled separately below as the combined
-// feed. "official" is cross-cutting (an item's source is official,
+// One feed for each group in the Sources filter. The page no longer links
+// to these; they stay published for people who already subscribe. "official" is cross-cutting (an item's source is official,
 // independent of its sourceType) — see assets/app.js's
 // computeOfficialSourceIds() and its own comment on why this can't be a
 // plain sourceType check.

@@ -10,12 +10,9 @@ document.addEventListener("DOMContentLoaded", () => {
     // (distinct from selectedSources below, which filters the /sources
     // admin table).
     selectedFeedSources: new Set(),
-    contentType: "all",
-    // Stats view: toggled by the #stats-toggle button next to the content
-    // type tabs — swaps the mention list for the charts in place, rather
-    // than being its own page-level tab.
+    // Stats view: the Stats tab swaps the mention list for the charts in place.
     statsView: false,
-    // Reports view: the report builder, toggled by #reports-toggle beside Stats. Like Stats it
+    // Reports view: the report builder, the Reports tab. Like Stats it
     // replaces the mention list in place, and the sidebar filters choose its coverage.
     reportsView: false,
     focusReports: false,
@@ -45,11 +42,8 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const elements = {
-    contentTabs: document.querySelector("#content-tabs"),
-    contentTabRow: document.querySelector("#content-tab-row"),
-    statsToggle: document.querySelector("#stats-toggle"),
+    tabRows: document.querySelectorAll(".mm-tabs"),
     sort: document.querySelector("#list-sort"),
-    reportsToggle: document.querySelector("#reports-toggle"),
     reportsPanel: document.querySelector("#reports-panel"),
     statsGrid: document.querySelector("#stats-grid"),
     statsKpis: document.querySelector("#stats-kpis"),
@@ -120,8 +114,8 @@ document.addEventListener("DOMContentLoaded", () => {
     "bluesky-author": "social",
     nextdoor: "social",
   };
-  const CONTENT_TYPE_GROUP_LABELS = { news: "News", video: "Video", social: "Social" };
-  const CONTENT_TYPE_GROUP_ORDER = ["news", "video", "social"];
+  const CONTENT_TYPE_GROUP_LABELS = { news: "News", video: "Video", social: "Social", official: "Official" };
+  const CONTENT_TYPE_GROUP_ORDER = ["news", "video", "social", "official"];
 
   function announce(message) {
     if (elements.statusMessage) elements.statusMessage.textContent = message;
@@ -146,7 +140,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function loadViewLibraries() {
     if (state.statsView && typeof Chart === "undefined") {
       loadScript("vendor/chart.min.js")
-        .then(() => { if (state.data) renderStats(state.data.items.filter((item) => passesFilters(item, { skipContentType: true }))); })
+        .then(() => { if (state.data) renderStats(state.data.items.filter((item) => passesFilters(item, { includeSocial: true }))); })
         .catch(() => announce("The charts did not load. Try refreshing the page."));
     }
     if (state.reportsView && !window.ReportsUI) {
@@ -171,11 +165,9 @@ document.addEventListener("DOMContentLoaded", () => {
   // with nothing special selected has no query string at all.
   function syncUrlFromState() {
     // The search, monitors, sources and time belong to the filter column, which keeps them in the address itself.
-    // The app keeps the content-type tab and the view, and leaves every other parameter as it found it.
+    // The app keeps the view, and leaves every other parameter as it found it.
     const params = new URLSearchParams(window.location.search);
-    params.delete("type");
     params.delete("view");
-    if (state.contentType !== "all") params.set("type", state.contentType);
     if (state.statsView) params.set("view", "stats");
     if (state.reportsView) params.set("view", "reports");
 
@@ -190,21 +182,17 @@ document.addEventListener("DOMContentLoaded", () => {
    * time isn't one of the axes they're built for, since "past 24 hours"
    * has no fixed meaning to a feed a reader polls later, so it's ignored
    * here on purpose, not an oversight. Exactly one monitor selected, with
-   * no other narrowing filter, maps to that monitor's feed; a content-type
-   * tab with no monitor selected maps to that type's feed; nothing selected
-   * maps to the combined feed. Anything else (search text, a source
-   * filter, more than one monitor, or a monitor combined with a content
-   * type) has no matching file, so the link is disabled rather than
+   * no other narrowing filter, maps to that monitor's feed; nothing selected
+   * maps to the combined feed. Anything else (search text, a source filter,
+   * or more than one monitor) has no matching file, so the link is left out rather than
    * pointing at a feed that doesn't actually match what's on screen. */
   function updateRssFeedLink() {
     const monitorCount = state.selectedMonitors.size;
     let href = "";
-    if (state.search || state.selectedFeedSources.size > 0 || monitorCount > 1 || (monitorCount === 1 && state.contentType !== "all")) {
+    if (state.search || state.selectedFeedSources.size > 0 || monitorCount > 1) {
       href = "";
     } else if (monitorCount === 1) {
       href = `feeds/monitor-${encodeURIComponent(Array.from(state.selectedMonitors)[0])}.xml`;
-    } else if (state.contentType !== "all") {
-      href = `feeds/type-${encodeURIComponent(state.contentType)}.xml`;
     } else {
       href = "feeds/all.xml";
     }
@@ -238,13 +226,8 @@ document.addEventListener("DOMContentLoaded", () => {
   function applyStateFromUrl() {
     const params = new URLSearchParams(window.location.search);
 
-    if (params.has("type")) state.contentType = params.get("type");
     if (params.get("view") === "stats") state.statsView = true;
     if (params.get("view") === "reports") state.reportsView = true;
-
-    elements.contentTabs?.querySelectorAll("[data-content-type]").forEach((tab) => {
-      tab.setAttribute("aria-selected", String(tab.dataset.contentType === state.contentType));
-    });
   }
 
   // What the Reports builder (assets/reports/ui.js) may ask of this app. It never touches
@@ -256,7 +239,7 @@ document.addEventListener("DOMContentLoaded", () => {
     stats: (period) => {
       const Core = window.ReportsCore;
       const items = (state.data?.items || [])
-        .filter((item) => passesFilters(item, { skipContentType: true, skipTime: true }))
+        .filter((item) => passesFilters(item, { includeSocial: true, skipTime: true }))
         .filter((item) => Core.inPeriod(Core.pacificDate(item.publishedAt), period));
       const named = (entries) => entries.map(([key, value]) => [key, value]);
       const days = [];
@@ -291,13 +274,13 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     monitorNames: () => Object.fromEntries((state.data?.monitors || []).map((m) => [m.id, m.name])),
     // Items that pass the sidebar filters (monitors, sources, search), ignoring the Time filter
-    // and the content-type tab, and whose Pacific-time day falls in the report period.
+    // and the content type, and whose Pacific-time day falls in the report period.
     // County's own items are listed separately as releases.
     candidates: (period, type = "news-video") =>
       (state.data?.items || [])
         .filter((item) => !state.officialSourceIds.has(item.sourceId))
         .filter((item) => (type === "all" ? true : type === "news-video" ? item.sourceType !== "social" : item.sourceType === type))
-        .filter((item) => passesFilters(item, { skipContentType: true, skipTime: true }))
+        .filter((item) => passesFilters(item, { includeSocial: true, skipTime: true }))
         .filter((item) => window.ReportsCore.inPeriod(window.ReportsCore.pacificDate(item.publishedAt), period))
         .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt)),
     releases: (period) =>
@@ -323,7 +306,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return !window.location.search && (!window.location.hash || window.location.hash === "#latest");
   }
 
-  const PREVIEW_HOLD = "#filters .search-side, #content-tab-row, #results-toolbar, #select-all-field, #page-tabs";
+  const PREVIEW_HOLD = "#filters .search-side, .mm-tabs, #results-toolbar, #copy-format-field, #select-all-field";
   let previewDimmer = null;
   function holdForPreview(on) {
     state.preview = on;
@@ -380,9 +363,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!state.data || !elements.lastUpdated) return;
     const date = new Date(state.data.generatedAt);
     elements.lastUpdated.innerHTML =
-      `Last updated: <em><time datetime="${date.toISOString()}">${escapeHtml(
+      `Last updated: <time datetime="${date.toISOString()}">${escapeHtml(
         date.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
-      )}</time></em>` + ` (refreshes ~15 minutes)`;
+      )}</time>` + ` (refreshes ~15 minutes)`;
   }
 
   /** Group a list by a key function, preserving first-seen group order. */
@@ -460,45 +443,20 @@ document.addEventListener("DOMContentLoaded", () => {
   // instead of collapsing to whatever's currently selected in that facet.
   function passesFilters(
     item,
-    { skipMonitor = false, skipFeedSource = false, skipContentType = false, skipTime = false, timeRange = null } = {}
+    { skipMonitor = false, skipFeedSource = false, includeSocial = false, skipTime = false, timeRange = null } = {}
   ) {
     // The search, Subjects and Sources belong to the filter column: filters.json names the item fields they look at
-    // (title and text, matchedMonitors, sourceId). The tab and the time range are this app's own, below.
+    // (title and text, matchedMonitors, sourceId). The time range, and leaving out Social, are this app's own, below.
     const leaveOut = [...(skipMonitor ? ["monitor"] : []), ...(skipFeedSource ? ["source"] : [])];
     if (elements.column?.matchesRecord && !elements.column.matchesRecord(item, { skip: leaveOut })) return false;
-    return passesAppFilters(item, { skipContentType, skipTime, timeRange });
+    return passesAppFilters(item, { includeSocial, skipTime, timeRange });
   }
 
-  /** The filters this app applies itself, beside the column's: the content-type tab and the time range. */
-  function passesAppFilters(item, { skipContentType = false, skipTime = false, timeRange = null } = {}) {
-    // "All" means News + Video, not literally every sourceType — Social
-    // (Bluesky/Nextdoor) only ever shows up when the Social tab
-    // itself is selected, never mixed into All/News/Video. "Official" isn't
-    // a sourceType at all — it's cross-cutting (an official item can be
-    // News, Video, or Social), so it checks state.officialSourceIds instead
-    // of item.sourceType, and doesn't touch/replace the other content-type
-    // tabs — an official item still shows under its own News/Video/Social
-    // tab too, same as before.
-    //
-    // skipContentType: Stats intentionally ignores which content-type tab
-    // is selected — switching All/News/Video/Social shouldn't change what
-    // the charts show, only the Monitors/Sources/Time/Search filters in
-    // the sidebar should. Otherwise Stats would silently reset every time
-    // you flip tabs to check the feed, which reads as the charts "changing
-    // on their own." Official is the one exception: unlike All/News/Video/
-    // Social (just which section of the list you're browsing), Official is
-    // a deliberate filter — "show me only the County's own coverage" — the
-    // same kind of explicit narrowing Monitors/Sources/Time/Search already
-    // are, so it stays in effect for Stats too, skipContentType or not.
-    if (state.contentType === "official") {
-      if (!state.officialSourceIds.has(item.sourceId)) return false;
-    } else if (!skipContentType) {
-      if (state.contentType === "all") {
-        if (item.sourceType === "social") return false;
-      } else if (item.sourceType !== state.contentType) {
-        return false;
-      }
-    }
+  /** The filters this app applies itself, beside the column's: the time range, and Social only when asked for. */
+  function passesAppFilters(item, { includeSocial = false, skipTime = false, timeRange = null } = {}) {
+    // The list is News and Video. A Social mention (Bluesky, Nextdoor) shows only when its own source is chosen in the filter
+    // column. Stats and Reports count every kind (includeSocial).
+    if (!includeSocial && item.sourceType === "social" && !state.selectedFeedSources.has(item.sourceId)) return false;
     // timeRange overrides state.time entirely with an explicit [start, end]
     // window — used by Trending Topics to look at the period immediately
     // before the current one, which state.time's own "within the last N"
@@ -536,10 +494,15 @@ document.addEventListener("DOMContentLoaded", () => {
     return options;
   }
 
-  /** The choices for Sources: one group for each content type (News, Video, Social), in this app's order. A source that
+  /** The group a source is listed under in Sources: the County's own channels under Official, the rest by content type. */
+  function sourceGroup(source) {
+    return source.official ? "official" : CONTENT_TYPE_BY_CONNECTOR_TYPE[source.type] || "news";
+  }
+
+  /** The choices for Sources: News, Video, Social and Official, in this app's order. A source that
    * is switched off is still listed, and says so, so it stays reachable by keyboard like every other choice. */
   function feedSourceOptions() {
-    const groups = groupBy(state.data.sources || [], (s) => CONTENT_TYPE_BY_CONNECTOR_TYPE[s.type] || "news");
+    const groups = groupBy(state.data.sources || [], sourceGroup);
     return sortedGroupEntries(groups, (key) => CONTENT_TYPE_GROUP_LABELS[key] || key, CONTENT_TYPE_GROUP_ORDER).flatMap(([, label, sources]) =>
       sources.map((source) => ({ value: source.id, label: source.enabled ? source.name : `${source.name} (disabled)`, path: [label] }))
     );
@@ -580,19 +543,25 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!state.data || !elements.column?.updateCounts) return;
     // The column counts each choice and each group's total: the items that would match, leaving out the choice's own
     // group. A subject's count is not limited to the sources checked right now (so unchecking a source never makes a
-    // subject look like it has fewer matches than it does), hence skip. The tab and the time range are this app's own
-    // and apply to every count (extra).
+    // subject look like it has fewer matches than it does), hence skip. The time range and leaving out
+    // Social are this app's own and apply to every count (extra).
     elements.column.updateCounts(state.data.items, {
       extra: (item) => passesAppFilters(item),
       skip: { monitor: ["source"] },
     });
+    // Choosing a Social source is what shows its mentions, so the Sources counts include Social.
+    const counts = {};
+    const totals = {};
+    const labels = new Map(state.data.sources.map((source) => [source.id, CONTENT_TYPE_GROUP_LABELS[sourceGroup(source)]]));
+    labels.forEach((label) => { totals[label] = 0; });
+    state.data.items.forEach((item) => {
+      if (!passesFilters(item, { skipFeedSource: true, includeSocial: true })) return;
+      counts[item.sourceId] = (counts[item.sourceId] || 0) + 1;
+      if (labels.has(item.sourceId)) totals[labels.get(item.sourceId)] += 1;
+    });
+    elements.column.setCounts("source", counts);
+    elements.column.setGroupCounts("source", totals);
   }
-
-  // Google's public favicon service — free, no key, works across every
-  // outlet without this app needing to fetch/host icons itself. Derived
-  // from sourceUrl (the outlet's homepage), not item.url, so Google News
-  // items (whose url is a redirect page) still get the real publisher's
-  // icon.
 
   // Derived from data.json's sources (official: true in sources.yaml) each
   // time data loads, not hardcoded — so a future change to which sources
@@ -630,11 +599,6 @@ document.addEventListener("DOMContentLoaded", () => {
       .join("");
   }
 
-  // A phone shows each card's photo across the full width, and the photos are other sites' full-size images (a card's
-  // first two were 1.1 MB and 0.8 MB). Phones get cards without them; wider screens keep them.
-  const phoneScreen = window.matchMedia("(max-width: 480px)");
-  phoneScreen.addEventListener("change", () => renderFeed());
-
   // One function draws a card here and in the build, which puts the first cards into the deployed page (assets/card.js).
   const renderCard = window.MentionsCard.createCardRenderer({
     monitorName: (id) => state.data.monitors.find((m) => m.id === id)?.name,
@@ -644,11 +608,10 @@ document.addEventListener("DOMContentLoaded", () => {
       text: date.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }),
       title: date.toLocaleString(),
     }),
-    showImages: () => !phoneScreen.matches,
   });
 
 
-  // forReports leaves out the Time and content-type parts: Reports uses its own dates and type tabs.
+  // forReports leaves out the Time part: Reports uses its own dates.
   function describeActiveFilters(forReports = false) {
     const parts = [];
 
@@ -674,14 +637,6 @@ document.addEventListener("DOMContentLoaded", () => {
       parts.push(names.join(", "));
     } else {
       parts.push("All sources");
-    }
-
-    // Stats ignores the content-type tab (see passesFilters), so don't
-    // claim one in its "Showing: ..." line — it would misdescribe what the
-    // charts actually reflect.
-    if (state.contentType !== "all" && !state.statsView && !forReports) {
-      const tabLabel = elements.contentTabs?.querySelector(`[data-content-type="${state.contentType}"]`)?.textContent;
-      parts.push(tabLabel || state.contentType);
     }
 
     if (state.search) parts.push(`matching "${state.search}"`);
@@ -743,8 +698,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return copy.textContent;
       };
       if (!next || words(next) !== words(existing[keep]) || link(next) !== link(existing[keep])
-        || picked(next, false) !== picked(existing[keep], true)
-        || Boolean(next.querySelector("img.mm-card__image")) !== Boolean(existing[keep].querySelector("img.mm-card__image"))) break;
+        || picked(next, false) !== picked(existing[keep], true)) break;
       // Same story: show the time in the visitor's own zone.
       const kept = time(existing[keep]);
       if (kept) {
@@ -800,7 +754,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // A new choice of filters starts again at the first batch; clipping or refreshing keeps what is open.
     // The count, Select all, Copy and CSV work on every match, drawn or not.
-    const chosen = JSON.stringify([elements.column?.filterState, state.time, state.contentType, elements.sort?.value]);
+    const chosen = JSON.stringify([elements.column?.filterState, state.time, elements.sort?.value]);
     if (chosen !== state.shownFor) {
       state.shownFor = chosen;
       state.shown = PAGE;
@@ -816,24 +770,13 @@ document.addEventListener("DOMContentLoaded", () => {
     // needs to already be visible before renderStats() creates the charts
     // in it, or they'd size themselves against a hidden (0-width) canvas.
     syncStatsView();
-    // Stats gets its own filter pass (skipContentType) — see passesFilters'
-    // own comment for why: the content-type tab shouldn't affect the
-    // charts, only Monitors/Sources/Time/Search should.
-    renderStats(state.data.items.filter((item) => passesFilters(item, { skipContentType: true })));
+    // Stats gets its own filter pass: it counts Social too.
+    renderStats(state.data.items.filter((item) => passesFilters(item, { includeSocial: true })));
   }
 
   /** Shows the charts in place of the mention list, or vice versa, per
-   * state.statsView (toggled by #stats-toggle, next to the content-type
-   * tabs). renderStats() itself keeps the charts current regardless of
-   * visibility, so this only ever needs to flip which one is hidden.
-   *
-   * #stats-toggle sits next to #content-tabs (role="tablist") in
-   * #content-tab-row for visual position — outside the tablist itself,
-   * since a tablist may only contain tabs — and it isn't a content-type tab; it replaces the whole view
-   * rather than filtering it — so it's a plain <button> with aria-pressed
-   * (real toggle-button semantics), not role="tab"/aria-selected like its
-   * siblings. aria-selected is only valid on tab/option/row/gridcell-type
-   * roles; putting it on a roleless button would be invalid ARIA. */
+   * state.statsView. renderStats() itself keeps the charts current regardless of
+   * visibility, so this only ever needs to flip which one is hidden. */
   function syncStatsView() {
     // Stats and Reports each replace the mention list in place. Only one is on at a time.
     const replacesList = state.statsView || state.reportsView;
@@ -844,8 +787,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (elements.statsGrid) elements.statsGrid.hidden = !state.statsView;
     if (elements.statsKpis) elements.statsKpis.hidden = !state.statsView;
     if (elements.reportsPanel) elements.reportsPanel.hidden = !state.reportsView;
-    if (elements.statsToggle) elements.statsToggle.setAttribute("aria-pressed", String(state.statsView));
-    if (elements.reportsToggle) elements.reportsToggle.setAttribute("aria-pressed", String(state.reportsView));
+    syncTabs();
     // Reports builds its own date range, so the sidebar's Time filter does not apply there.
     // The select shows "Report dates" instead of a stale "Past 24 hours".
     if (elements.column?.setValue) {
@@ -859,15 +801,6 @@ document.addEventListener("DOMContentLoaded", () => {
       node.hidden = state.reportsView;
     });
     loadViewLibraries();
-    // Stats isn't a content type — while it's active, none of All/News/
-    // Video/Social should read as selected too; restore the real
-    // selection (state.contentType) once Stats is toggled back off.
-    elements.contentTabs?.querySelectorAll("[data-content-type]").forEach((tab) => {
-      tab.setAttribute(
-        "aria-selected",
-        replacesList ? "false" : String(tab.dataset.contentType === state.contentType)
-      );
-    });
     // The digest's order picker only applies to the mention list.
     if (elements.copyFormatField) elements.copyFormatField.hidden = replacesList;
     updateActions();
@@ -1131,8 +1064,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return { granularity, buckets };
   }
 
-  /** Stats view: #stats-toggle, positioned right after Social in the
-   * content-type tablist, swaps the mention list for a timeline of
+  /** Stats view: the Stats tab swaps the mention list for a timeline of
    * mentions over the selected time period, top sources (excluding every
    * official source — the County's own releases/channels, not third-party
    * coverage volume), and top monitors — see syncStatsView(). All three
@@ -1263,7 +1195,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const previousRange = previousPeriodRange();
     const previousItems = previousRange
-      ? state.data.items.filter((item) => passesFilters(item, { skipContentType: true, timeRange: previousRange }))
+      ? state.data.items.filter((item) => passesFilters(item, { includeSocial: true, timeRange: previousRange }))
       : [];
     renderTrendingTopics(items, previousItems);
 
@@ -1836,65 +1768,73 @@ document.addEventListener("DOMContentLoaded", () => {
     goToLatestFilteredBy(() => selectOnlyFeedSource(button.dataset.gotoFeedSource));
   });
 
-  // Listens on the row, not the tablist: the Stats toggle sits beside the
-  // tabs, outside role="tablist" (a tablist may only contain tabs).
-  elements.contentTabRow?.addEventListener("click", (event) => {
-    const reportsButton = event.target.closest("#reports-toggle");
-    if (reportsButton) {
-      // Unlike Stats, this is not a toggle: pressing Reports while already in Reports stays there.
-      const wasOn = state.reportsView;
-      state.reportsView = true;
-      state.statsView = false;
-      syncUrlFromState();
-      renderFeed();
-      if (!wasOn) {
-        if (window.ReportsUI) window.ReportsUI.focusStart();
-        else state.focusReports = true; // focused once the builder has loaded
-      }
-      return;
-    }
+  // The tabs. The same row opens each section; Latest, Reports and Stats are three views of the Latest section.
+  function currentTab() {
+    const hash = window.location.hash.slice(1);
+    if (hash === "monitors" || hash === "sources") return hash;
+    return state.reportsView ? "reports" : state.statsView ? "stats" : "latest";
+  }
 
-    const statsButton = event.target.closest("#stats-toggle");
-    if (statsButton) {
-      state.statsView = !state.statsView;
-      if (state.statsView) state.reportsView = false;
-      syncUrlFromState(); // so Copy Link's window.location.href includes view=stats
-      // Re-render (not just syncStatsView()) so the "Showing: ..." line
-      // drops/re-adds the content-type tab name — Stats ignores that
-      // filter (see passesFilters), so the line would otherwise claim a
-      // tab that doesn't actually scope what the charts show.
-      renderFeed();
-      // Chart.js sizes a canvas at creation time — the first renderStats()
-      // call happens while #stats-grid is still hidden (0 width), so a
-      // freshly-created chart needs an explicit resize once it's actually
-      // visible, or it stays sized to nothing.
-      if (state.statsView) Object.values(state.statsCharts).forEach((chart) => chart?.resize());
-      return;
-    }
-
-    const button = event.target.closest("[data-content-type]");
-    if (!button) return;
-    state.contentType = button.dataset.contentType;
-    state.statsView = false;
-    state.reportsView = false;
-    elements.contentTabs.querySelectorAll("[data-content-type]").forEach((tab) => {
-      tab.setAttribute("aria-selected", String(tab === button));
+  function syncTabs() {
+    const current = currentTab();
+    document.querySelectorAll(".mm-tabs [data-view]").forEach((link) => {
+      if (link.dataset.view === current) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
     });
-    syncUrlFromState();
+  }
+
+  /** Shows the list, the report builder or the charts. The filters stay as they are. */
+  function openView(view) {
+    const wasReports = state.reportsView;
+    state.reportsView = view === "reports";
+    state.statsView = view === "stats";
+    syncUrlFromState(); // so a copied link opens the same view
     renderFeed();
-  });
+    // Chart.js sizes a canvas when it is created, which may have been while the charts were hidden.
+    if (state.statsView) Object.values(state.statsCharts).forEach((chart) => chart?.resize());
+    if (state.reportsView && !wasReports) {
+      if (window.ReportsUI) window.ReportsUI.focusStart();
+      else state.focusReports = true; // focused once the builder has loaded
+    }
+  }
+
+  /** The tab row that was pressed goes away with its section, so focus moves to the same tab in the one now showing. */
+  function focusTab(view) {
+    if (view === "reports") return; // the builder takes focus itself
+    Array.from(document.querySelectorAll(`.mm-tabs [data-view="${view}"]`)).find((link) => !link.closest("[hidden]"))?.focus({ preventScroll: true });
+  }
+
+  function chooseTab(view) {
+    const section = view === "monitors" || view === "sources" ? view : "latest";
+    const show = () => {
+      if (section === "latest") openView(view);
+      syncTabs();
+      focusTab(view);
+      window.scrollTo({ top: 0, behavior: "instant" });
+    };
+    const shown = window.location.hash.slice(1) || "latest";
+    if (shown === section) { show(); return; }
+    // The shell shows the section on hashchange, so the view is drawn after it: a chart needs a visible canvas.
+    window.addEventListener("hashchange", show, { once: true });
+    window.location.hash = section;
+  }
+
+  elements.tabRows.forEach((row) => row.addEventListener("click", (event) => {
+    const link = event.target.closest("[data-view]");
+    if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; // a new tab or window is the browser's
+    event.preventDefault();
+    chooseTab(link.dataset.view);
+  }));
+  window.addEventListener("hashchange", syncTabs);
+  syncTabs();
 
   elements.sort?.addEventListener("marin-sort", () => renderFeed());
 
-  // Every change in the filter column (search, time, subjects, sources, Reset) lands here. Reset also puts the
-  // content-type tab back on All and leaves Stats; the column says "Filters reset." itself.
+  // Every change in the filter column (search, time, subjects, sources, Reset) lands here. Reset also
+  // leaves Stats for Latest; the column says "Filters reset." itself.
   elements.column?.addEventListener("marin-filter-change", (event) => {
     if (event.detail.source === "reset") {
-      state.contentType = "all";
       state.statsView = false;
-      elements.contentTabs?.querySelectorAll("[data-content-type]").forEach((tab) => {
-        tab.setAttribute("aria-selected", String(tab.dataset.contentType === "all"));
-      });
     }
     readColumn();
     syncUrlFromState();
@@ -1905,10 +1845,6 @@ document.addEventListener("DOMContentLoaded", () => {
     event.preventDefault();
     loadData({ isRefresh: true });
   });
-
-  function resetFilters() {
-    elements.column?.reset?.();
-  }
 
   elements.moreButton?.addEventListener("click", showMore);
 
@@ -1924,33 +1860,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderFeed();
   });
 
-  // vendor/marinos/marinos.js's tab-section logic only syncs aria-current on
-  // #app-nav (also its mobile menu-toggle target) — #page-tabs is a
-  // second, always-visible nav below the header for Latest/Sources/
-  // Monitors, so it needs its own sync. Don't edit the vendored
-  // vendor/marinos/marinos.js for this; mirror its logic here instead.
-  const pageTabs = document.querySelector("#page-tabs");
-  if (pageTabs) {
-    const pageTabNames = Array.from(pageTabs.querySelectorAll("a[href^='#']"), (a) => a.getAttribute("href").slice(1));
-    const syncPageTabs = () => {
-      const rawHash = window.location.hash.slice(1);
-      const hash = pageTabNames.includes(rawHash) ? rawHash : "latest";
-      pageTabs.querySelectorAll("a[href^='#']").forEach((link) => {
-        if (link.getAttribute("href") === `#${hash}`) link.setAttribute("aria-current", "page");
-        else link.removeAttribute("aria-current");
-      });
-    };
-    window.addEventListener("hashchange", syncPageTabs);
-    syncPageTabs();
-
-    // Latest should always mean "start fresh" — reset every filter and
-    // land on the All content-type tab, not whatever was last selected.
-    const latestLink = pageTabs.querySelector('a[href="#latest"]');
-    latestLink?.addEventListener("click", () => resetFilters());
-  }
-
-  // Clicking a tab link (About/Updates in the header #app-nav, or any of
-  // Latest/Monitors/Sources/Stats in #page-tabs) should always show that
+  // Clicking a tab link (About/Updates in the header #app-nav) should always show that
   // tab from the top. Without this, clicking a tab while already on it but
   // scrolled down does nothing — the hash doesn't change, so no hashchange
   // event fires and the page stays wherever it was scrolled. Scroll on
@@ -1964,7 +1874,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
   scrollToTopOnTabClick(document.querySelector("#app-nav"));
-  scrollToTopOnTabClick(pageTabs);
 
   holdFirstCards();
   loadData();

@@ -78,15 +78,13 @@ def run(base, page, scheme):
     require(f"monitors={BUSY[0]}" in page.url, f"The choice reaches the address: {page.url}")
     require(page.get_attribute(f"{PANEL}-toggle", "aria-label") == "Filter, 2 active", page.get_attribute(f"{PANEL}-toggle", "aria-label"))
     # The app's own address parts are kept beside the column's.
-    page.click("#stats-toggle")
+    page.click("#latest [data-view=stats]")
     require("view=stats" in page.url and f"monitors={BUSY[0]}" in page.url and "time=all" in page.url, f"The app and the column share the address: {page.url}")
-    page.click("#stats-toggle")
 
-    # Reset: choices cleared, the tab back on All, the address clean, "(N selected)" gone.
-    page.click('[data-content-type="news"]')
+    # Reset: choices cleared, Stats back to Latest, the address clean, "(N selected)" gone.
     page.click(f"{PANEL} .search-panel-header .action-button")
-    page.wait_for_function("document.querySelector('[data-content-type=all]').getAttribute('aria-selected') === 'true'")
-    require("monitors=" not in page.url and "type=" not in page.url and "view=" not in page.url, f"Reset clears the address: {page.url}")
+    page.wait_for_selector("#latest [data-view=latest][aria-current=page]")
+    require("monitors=" not in page.url and "view=" not in page.url, f"Reset clears the address: {page.url}")
     require(page.locator("#monitor-facet input:checked").count() == 0 and "selected" not in page.inner_text("#monitor-facet"), "Reset clears the choices and the selected counts")
     page.wait_for_function("document.getElementById('active-filters').textContent.startsWith('Filters reset. Showing:')")  # the Showing line is the results message; Filters reset. is said first, out of sight
 
@@ -98,7 +96,20 @@ def run(base, page, scheme):
     # Sources: groups by content type; a switched-off source is still listed and reachable.
     sources = page.eval_on_selector_all("#source-facet > div > details > summary", "els => els.map(e => e.textContent.replace(/\\s+/g, ' ').trim())")
     require(sources and sources[0].startswith("News ("), f"Sources are grouped by content type with totals: {sources}")
+    # The County's own sources are under Official. Social shows only when one of its sources is chosen.
+    by_id = {s["id"]: s for s in DATA["sources"]}
+    groups = [s.split(" (")[0] for s in sources]
+    require(groups == [g for g in ("News", "Video", "Social", "Official") if g in groups] and ("Official" in groups) == any(s.get("official") for s in by_id.values()), f"Source groups: {groups}")
     page.evaluate("document.querySelectorAll('#source-facet details').forEach((d) => { d.open = true; })")
+    social = next((i["sourceId"] for i in DATA["items"] if i["sourceType"] == "social"), None)
+    if social:
+        load(page, base, f"?time=all&sources={social}")
+        require(f"0 mentions" not in page.inner_text("#active-filters") and "Social 0" not in page.inner_text("#active-filters"), f"A Social source shows its mentions: {page.inner_text('#active-filters')}")
+        load(page, base)
+        require("Social 0" in page.inner_text("#active-filters"), "Social stays out of the list until chosen")
+        page.evaluate("document.querySelectorAll('#source-facet details').forEach((d) => { d.open = true; })")
+        row = page.inner_text(f"#source-facet label:has(input[value='{social}'])")
+        require("0" not in row.split()[-1:] and any(ch.isdigit() for ch in row), f"A Social source shows how many it has: {row!r}")
     page.check("#source-facet input >> nth=0")
     require("sources=" in page.url, f"A source choice reaches the address: {page.url}")
 
@@ -107,7 +118,7 @@ def run(base, page, scheme):
     page.wait_for_function(f"document.getElementById('latest-filter-panel-time').value === 'report'")
     require(page.evaluate("document.getElementById('time-facet').disabled"), "Time is dimmed while a report is open")
     require("time=report" not in page.url, f"'Report dates' is not written to the address: {page.url}")
-    page.click('[data-content-type="all"]')
+    page.click("#latest [data-view=latest]")
     page.wait_for_function("document.getElementById('latest-filter-panel-time').value === 'all'")
     require(not page.evaluate("document.getElementById('time-facet').disabled"), "Time comes back when the report closes")
 
@@ -143,7 +154,7 @@ def main():
             for scheme in ("light", "dark"):
                 context = browser.new_context(color_scheme=scheme, viewport={"width": 1200, "height": 900})
                 page = context.new_page()
-                # No network, as in browser_filters.py: story photos and favicons come from other sites, and one that is gone
+                # No network, as in browser_filters.py: anything from another site, and one that is gone
                 # (a 404 in CI) would fail the test for a reason that has nothing to do with the app.
                 page.route(lambda url: not url.startswith(base), lambda route: route.fulfill(status=200, content_type="image/png", body=b""))
                 page.on("pageerror", lambda e: problems.append(str(e)))
