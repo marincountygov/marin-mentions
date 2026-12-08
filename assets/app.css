@@ -74,6 +74,32 @@
   }
 }
 
+/* The settings menu (Copy order): the chosen order has a check; the other keeps the room for one. */
+#copy-settings[hidden] {
+  display: none;
+}
+
+#copy-settings [data-copy-order] {
+  white-space: nowrap;
+}
+
+#copy-settings [data-copy-order] svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin-right: 0.5rem;
+  vertical-align: -0.15em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#copy-settings [data-copy-order][aria-pressed="false"] svg {
+  visibility: hidden;
+}
+
 @media print {
   .mm-tabs {
     display: none;

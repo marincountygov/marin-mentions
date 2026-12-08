@@ -29,6 +29,8 @@ document.addEventListener("DOMContentLoaded", () => {
     // Clippings: itemId -> { releaseId: string | null }. Session-only, like
     // every other piece of state here — resets on reload.
     clippedItems: new Map(),
+    // How Copy orders the list: "news" (News + releases) or "releases" (Releases + news).
+    copyOrder: "news",
     // Source ids with official: true in sources.yaml (the County's own
     // first-party channels) — derived from data.json each load, not
     // hardcoded. See computeOfficialSourceIds().
@@ -61,6 +63,7 @@ document.addEventListener("DOMContentLoaded", () => {
     feed: document.querySelector("#media-feed"),
     selectAllCheckbox: document.querySelector("#select-all-checkbox"),
     selectAllField: document.querySelector("#select-all-field"),
+    copySettings: document.querySelector("#copy-settings"),
     moreRow: document.querySelector("#more-row"),
     moreButton: document.querySelector("#more-button"),
     moreLabel: document.querySelector("#more-label"), // the words only: writing the button's text would remove its icon
@@ -208,7 +211,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } else if (state.reportsView) {
       window.marinActions(group, { actions: ["share", "bookmark", "print"], feed: "" });
     } else {
-      window.marinActions(group, { actions: ["copy", "download", "share", "bookmark", "print", "rss"], copy: Object.keys(COPY_FORMATS),
+      window.marinActions(group, { actions: ["copy", "download", "share", "bookmark", "print", "rss"], copy: ["text", "html", "markdown"],
         download: ["csv"], feed: state.rssHref || "", fileName: `Marin Mentions - ${filenameDate()}`, formats: LIST_FORMATS });
     }
   }
@@ -773,6 +776,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (elements.feed) elements.feed.hidden = replacesList;
     if (elements.selectAllField) elements.selectAllField.hidden = replacesList;
     if (elements.sort) elements.sort.hidden = replacesList;
+    if (elements.copySettings) elements.copySettings.hidden = replacesList; // it orders the list's Copy only
     renderMoreButton((state.lastFilteredItems || []).length);
     if (elements.statsGrid) elements.statsGrid.hidden = !state.statsView;
     if (elements.statsKpis) elements.statsKpis.hidden = !state.statsView;
@@ -1572,24 +1576,25 @@ document.addEventListener("DOMContentLoaded", () => {
     return items;
   }
 
-  // Copy offers two orders, each as Text, HTML and Markdown: by story, or with the stories under the County release each is about.
-  function copyFormats(order, build, suffix = "") {
-    const digest = () => build(exportItems("copy"));
-    return {
-      [`text${suffix}`]: { label: `${order}: Text`, as: "text", make: () => digest().text, html: () => digest().html },
-      [`html${suffix}`]: { label: `${order}: HTML`, as: "html", make: () => digest().html },
-      // The Markdown is made from the same HTML as the rich text.
-      [`markdown${suffix}`]: { label: `${order}: Markdown`, as: "markdown", make: () => { const holder = document.createElement("div"); holder.innerHTML = digest().html; return window.marinContentFormats(holder).markdown; } },
-    };
+  // The order chosen with the settings button: by story, or with the stories under the County release each is about.
+  function listDigest() {
+    const items = exportItems("copy");
+    return state.copyOrder === "releases" ? buildReleasesFirstDigest(items) : buildDigest(items);
   }
 
-  const COPY_FORMATS = {
-    ...copyFormats("News + releases", buildDigest),
-    ...copyFormats("Releases + news", buildReleasesFirstDigest, "-releases"),
-  };
+  elements.copySettings?.addEventListener("click", (event) => {
+    const choice = event.target.closest("[data-copy-order]");
+    if (!choice) return;
+    state.copyOrder = choice.dataset.copyOrder;
+    elements.copySettings.querySelectorAll("[data-copy-order]").forEach((one) => one.setAttribute("aria-pressed", String(one === choice)));
+    announce(`Copy order: ${choice.textContent.trim()}.`);
+  });
 
   const LIST_FORMATS = {
-    ...COPY_FORMATS,
+    text: () => listDigest().text,
+    html: () => listDigest().html,
+    // The Markdown is made from the same HTML as the rich text.
+    markdown: () => { const holder = document.createElement("div"); holder.innerHTML = listDigest().html; return window.marinContentFormats(holder).markdown; },
     csv: () => toCsv(exportItems("download")),
   };
 

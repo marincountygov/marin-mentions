@@ -150,7 +150,7 @@ def cards_and_toolbar(base, page):
     page.goto(base + "?time=all")
     page.wait_for_selector("#media-feed > li")
     require(page.locator("#media-feed img").count() == 0, "A card has no photo and no site icon")
-    require(page.evaluate("[...document.getElementById('results-toolbar').children].map(e => e.localName).join()") == "marin-sort,marin-actions", "Only Sort and the action buttons are in the toolbar")
+    require(page.evaluate("[...document.getElementById('results-toolbar').children].map(e => e.localName).join()") == "marin-sort,marin-actions,div" and page.locator("#results-toolbar select, #results-toolbar input").count() == 0, "Only Sort, the action buttons and the settings button are in the toolbar")
     require(page.inner_text("#active-filters").endswith(" / All available data") and page.inner_text("#active-filters").split()[1] == "mentions", page.inner_text("#active-filters"))
     page.fill("#filter-search", "zzzzzz")
     page.wait_for_function("() => document.getElementById('active-filters').textContent.startsWith('0 mentions')")
@@ -280,12 +280,7 @@ def run(base, page):
     page.wait_for_function(f"() => /Copied/.test({status}?.textContent || '')")
     html = page.evaluate("""async () => { const [item] = await navigator.clipboard.read(); return await (await item.getType('text/html')).text(); }""")
     require("style=" not in html, f"The copied digest carries no page styles: {html[:200]}")
-    page.evaluate(f"{status}.textContent = ''")
-    page.click("#list-actions [data-marin-action=copy]")
-    page.get_by_role("button", name="Releases + news: Text").or_(page.get_by_role("menuitem", name="Releases + news: Text")).click()
-    page.wait_for_function(f"() => /Copied/.test({status}?.textContent || '')")
-    require(page.evaluate("async () => { const [item] = await navigator.clipboard.read(); return item.types.includes('text/html'); }"), "Releases + news copies rich text")
-    for choice, marker in (("html", "<"), ("markdown", "]("), ("html-releases", "<"), ("markdown-releases", "](")):
+    for choice, marker in (("html", "<"), ("markdown", "](")):
         page.evaluate(f"{status}.textContent = ''")
         page.click("#list-actions [data-marin-action=copy]")
         page.click(f"#list-actions [data-marin-action=copy] + .menu-panel button[data-format={choice}]")
@@ -299,10 +294,13 @@ def run(base, page):
         choices.select_option(index=1)
         for kind in ("text", "html", "markdown"):
             copied = []
-            for choice in (kind, f"{kind}-releases"):
+            for order in ("news", "releases"):
+                page.click("#copy-settings .menu-toggle")
+                page.click(f"#copy-settings [data-copy-order={order}]")
+                require(page.get_attribute(f"#copy-settings [data-copy-order={order}]", "aria-pressed") == "true" and page.is_hidden("#copy-settings-panel"), "The order is chosen and the menu closes")
                 page.evaluate(f"{status}.textContent = ''")
                 page.click("#list-actions [data-marin-action=copy]")
-                page.click(f"#list-actions [data-marin-action=copy] + .menu-panel button[data-format={choice}]")
+                page.click(f"#list-actions [data-marin-action=copy] + .menu-panel button[data-format={kind}]")
                 page.wait_for_function(f"() => /Copied/.test({status}?.textContent || '')")
                 copied.append(page.evaluate("navigator.clipboard.readText()"))
             require("Release:" in copied[0] and copied[1].index("Release:") < copied[1].index("🟢") and copied[0].index("Release:") > copied[0].index("🟢"), f"The two {kind} orders: {copied}")

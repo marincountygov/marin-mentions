@@ -2942,9 +2942,8 @@
       return list.filter((format) => format in this.formats || BUILT_IN_FORMATS[format]?.has(root));
     }
 
-    /** An app's own format can be described: { label, as, fileName, make, html }. `label` is its words in the menu ("CSV, Programs"),
-     * `as` the kind it is (csv, json…) for its file extension and message, `fileName` its file's name without the extension,
-     * `html` a function that returns the rich text Copy puts beside its plain text. */
+    /** An app's own format can be described: { label, as, fileName, make }. `label` is its words in the menu ("CSV, Programs"),
+     * `as` the kind it is (csv, json…) for its file extension and message, `fileName` its file's name without the extension. */
     described(format) {
       const own = this.formats[format];
       return own && typeof own === "object" && !(own instanceof Blob) && typeof own.make === "function" ? own : null;
@@ -3213,10 +3212,7 @@
       }
       const text = String(content);
       let copied;
-      const rich = this.described(name)?.html;
-      if (rich) {
-        copied = await copyRich(text, String(await rich()));
-      } else if (format === "text" && name === "text") {
+      if (format === "text" && name === "text") {
         const own = this.formats.html;
         const html = own !== undefined ? String(typeof own === "function" ? await own("html") : own) : this.target ? contentFormats(this.target, this.option("skip")).html : text;
         copied = await copyRich(text, html);

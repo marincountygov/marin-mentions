@@ -55,6 +55,16 @@
             <div class="action-toolbar" id="results-toolbar">
               <marin-sort id="list-sort" for="#media-feed" choices="newest oldest"></marin-sort>
               <marin-actions id="list-actions" context="page" for="#media-feed" actions="share bookmark print"></marin-actions>
+              <div class="menu" id="copy-settings">
+                <button type="button" class="action-button menu-toggle" aria-label="Copy settings" title="Copy settings" aria-expanded="false" aria-controls="copy-settings-panel">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>
+                  <svg class="menu-toggle__caret" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+                <div id="copy-settings-panel" class="menu-panel" hidden>
+                  <button type="button" data-button-kind="menu-item" data-copy-order="news" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> News + releases</button>
+                  <button type="button" data-button-kind="menu-item" data-copy-order="releases" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Releases + news</button>
+                </div>
+              </div>
             </div>
 
             <div class="mm-select-all" id="select-all-field">
@@ -175,7 +185,7 @@
           <p>The list updates on its own about every 15 minutes. Reload the page any time to see the newest list.</p>
 
           <h3>Saving mentions</h3>
-          <p>Check the box next to any mention to save it, or use <strong>Select all</strong> to save everything currently in the list. Once you check a box, a dropdown appears so you can pick which official County announcement that mention is about. If you've saved one or more mentions, the <strong>Copy</strong> button copies only those &mdash; otherwise it copies everything you're currently viewing. The Copy menu lets you choose how the copied text is organized: <strong>News + releases</strong> lists it by news story, and <strong>Releases + news</strong> groups the stories under each County announcement. The <strong>CSV</strong> button downloads the same list as a spreadsheet file. Saved mentions aren't kept after you close or reload the page.</p>
+          <p>Check the box next to any mention to save it, or use <strong>Select all</strong> to save everything currently in the list. Once you check a box, a dropdown appears so you can pick which official County announcement that mention is about. If you've saved one or more mentions, the <strong>Copy</strong> button copies only those &mdash; otherwise it copies everything you're currently viewing. The settings button lets you choose how the copied text is organized: <strong>News + releases</strong> lists it by news story, and <strong>Releases + news</strong> groups the stories under each County announcement. The <strong>CSV</strong> button downloads the same list as a spreadsheet file. Saved mentions aren't kept after you close or reload the page.</p>
 
           <h3>Charts</h3>
           <p>Open the <strong>Reports</strong> tab to build a report from the coverage Marin Mentions has found. Pick a date range, choose the coverage you want, put it in sections, then press <strong>Copy for Word</strong> and paste it into a Word document. You can also save the report as a file and open it again later. Reports you are working on are kept in your browser only.</p>
