@@ -20,6 +20,14 @@
     return `${text.slice(0, max).trim()}…`;
   }
 
+  /** Whether a story's text only says its headline again: the same words, or (Google News) the headline and the publisher's name. */
+  function repeatsTitle(item) {
+    const words = (value) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    const title = words(item.title);
+    const text = words(item.text);
+    return text === title || (item.sourceMethod === "google-news" && text.startsWith(title));
+  }
+
   function monitorBadges(matchedMonitorIds, monitorName) {
     if (!matchedMonitorIds?.length) return "";
     return `<div class="mm-terms">${matchedMonitorIds
@@ -66,7 +74,7 @@
     return function renderCard(item) {
       const date = new Date(item.publishedAt);
       const heading = item.title || item.text?.slice(0, 120) || item.source;
-      const showSeparateSnippet = item.title && item.text;
+      const showSeparateSnippet = item.title && item.text && !repeatsTitle(item);
       const clip = clipOf(item.id);
       const time = formatTime(date);
 

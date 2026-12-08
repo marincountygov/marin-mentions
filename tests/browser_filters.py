@@ -110,7 +110,7 @@ def first_cards(base, browser):
     require(page.locator("#media-feed > li").count() == min(100, len(news)), "The page holds the newest mentions before any data has loaded")
     require("Loading all" in page.inner_text("#active-filters"), f"The cards say they are the newest only: {page.inner_text('#active-filters')}")
     page.wait_for_function("() => document.querySelector('#filters .search-side').inert")
-    for selector in ("#filters .search-side", "#latest .mm-tabs", "#results-toolbar", "#copy-format-field", "#select-all-field"):
+    for selector in ("#filters .search-side", "#latest .mm-tabs", "#results-toolbar", "#select-all-field"):
         require(page.eval_on_selector(selector, "e => e.inert") is True, f"{selector} is held until the full list is in")
     require(page.locator("#media-feed .mm-card__title a").first.is_enabled(), "A story can still be opened from the first cards")
     page.evaluate("() => { window.firstCardsBefore = Array.from(document.querySelectorAll('#media-feed > li')); window.firstCardsTimeBefore = document.querySelector('#media-feed > li time').textContent; }")
@@ -151,8 +151,21 @@ def cards_and_toolbar(base, page):
     page.wait_for_selector("#media-feed > li")
     require(page.locator("#media-feed img").count() == 0, "A card has no photo and no site icon")
     require(page.evaluate("[...document.getElementById('results-toolbar').children].map(e => e.localName).join()") == "marin-sort,marin-actions", "Only Sort and the action buttons are in the toolbar")
-    require(page.evaluate("document.getElementById('copy-format-select').getBoundingClientRect().top >= document.getElementById('results-toolbar').getBoundingClientRect().bottom"), "The copy order is below the buttons")
+    require(page.inner_text("#active-filters").endswith(" / All available data") and page.inner_text("#active-filters").split()[1] == "mentions", page.inner_text("#active-filters"))
+    page.fill("#filter-search", "zzzzzz")
+    page.wait_for_function("() => document.getElementById('active-filters').textContent.startsWith('0 mentions')")
+    require(page.locator("#latest .search-results button:visible", has_text="Reset").count() == 0, "Reset is only in the filter column")
     require(page.locator("#last-updated em").count() == 0 and page.eval_on_selector("#last-updated time", "e => getComputedStyle(e).fontStyle") == "normal", "Last updated is not italic")
+
+
+def rss(base, page):
+    """The RSS button is the feed of what is chosen, also when a link opens with filters; with no such feed it is left out."""
+    for query, feed in (("?time=all", "feeds/all.xml"), ("?time=all&monitors=marin-county", "feeds/monitor-marin-county.xml"), ("?time=all&q=marin", None)):
+        page.goto(base + query)
+        page.wait_for_selector("#media-feed > li")
+        link = page.locator("#list-actions [data-marin-action=rss]")
+        found = link.get_attribute("href") if link.count() else None
+        require((found is None) if feed is None else bool(found and found.endswith(feed)), f"RSS for {query}: {found}")
 
 
 def tabs(base, page):
@@ -267,6 +280,11 @@ def run(base, page):
     page.wait_for_function(f"() => /Copied/.test({status}?.textContent || '')")
     html = page.evaluate("""async () => { const [item] = await navigator.clipboard.read(); return await (await item.getType('text/html')).text(); }""")
     require("style=" not in html, f"The copied digest carries no page styles: {html[:200]}")
+    page.evaluate(f"{status}.textContent = ''")
+    page.click("#list-actions [data-marin-action=copy]")
+    page.get_by_role("button", name="Releases + news").or_(page.get_by_role("menuitem", name="Releases + news")).click()
+    page.wait_for_function(f"() => /Copied/.test({status}?.textContent || '')")
+    require(page.evaluate("async () => { const [item] = await navigator.clipboard.read(); return item.types.includes('text/html'); }"), "Releases + news copies rich text")
     for choice, marker in (("html", "<"), ("markdown", "](")):
         page.evaluate(f"{status}.textContent = ''")
         page.click("#list-actions [data-marin-action=copy]")
@@ -304,6 +322,7 @@ def main():
                 batches(base, page)
                 cards_and_toolbar(base, page)
                 tabs(base, page)
+                rss(base, page)
                 context.close()
             browser.close()
     finally:

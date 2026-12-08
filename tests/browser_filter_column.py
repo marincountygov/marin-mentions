@@ -86,7 +86,7 @@ def run(base, page, scheme):
     page.wait_for_selector("#latest [data-view=latest][aria-current=page]")
     require("monitors=" not in page.url and "view=" not in page.url, f"Reset clears the address: {page.url}")
     require(page.locator("#monitor-facet input:checked").count() == 0 and "selected" not in page.inner_text("#monitor-facet"), "Reset clears the choices and the selected counts")
-    page.wait_for_function("document.getElementById('active-filters').textContent.startsWith('Filters reset. Showing:')")  # the Showing line is the results message; Filters reset. is said first, out of sight
+    page.wait_for_function("/^Filters reset\\. [\\d,]+ mentions?$/.test(document.getElementById('active-filters').textContent)")  # Filters reset. is said first, out of sight
 
     # A link written before the move (choices joined with commas) still works.
     load(page, base, f"?time=all&monitors={','.join(BUSY)}")
@@ -104,9 +104,10 @@ def run(base, page, scheme):
     social = next((i["sourceId"] for i in DATA["items"] if i["sourceType"] == "social"), None)
     if social:
         load(page, base, f"?time=all&sources={social}")
-        require(f"0 mentions" not in page.inner_text("#active-filters") and "Social 0" not in page.inner_text("#active-filters"), f"A Social source shows its mentions: {page.inner_text('#active-filters')}")
+        require(not page.inner_text("#active-filters").startswith("0 "), f"A Social source shows its mentions: {page.inner_text('#active-filters')}")
         load(page, base)
-        require("Social 0" in page.inner_text("#active-filters"), "Social stays out of the list until chosen")
+        listed = sum(i["sourceType"] != "social" for i in DATA["items"])
+        require(page.inner_text("#active-filters").startswith(f"{listed:,} mention"), f"Social stays out of the list until chosen: {page.inner_text('#active-filters')}")
         page.evaluate("document.querySelectorAll('#source-facet details').forEach((d) => { d.open = true; })")
         row = page.inner_text(f"#source-facet label:has(input[value='{social}'])")
         require("0" not in row.split()[-1:] and any(ch.isdigit() for ch in row), f"A Social source shows how many it has: {row!r}")

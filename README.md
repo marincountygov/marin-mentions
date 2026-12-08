@@ -151,7 +151,7 @@ Disabled, with no activation path. Nextdoor has no public, self-serve API for se
 
 ## Hiding the filters
 
-The filter panel on Latest (and the one on Sources) can be hidden with the white icon button at the top of the left column. Hiding it does not change what is shown; the "Showing:" line still lists the active filters, and the button's name says how many are active. On wide screens the panel starts open and your choice is remembered in this browser; on narrow screens it starts closed.
+The filter panel on Latest (and the one on Sources) can be hidden with the white icon button at the top of the left column. Hiding it does not change what is shown; the line above the list still shows the active filters, and the button's name says how many are active. On wide screens the panel starts open and your choice is remembered in this browser; on narrow screens it starts closed.
 
 ## Verified sources
 

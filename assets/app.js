@@ -2,6 +2,7 @@
 // already come from vendor/marinos/marinos.js — do not reimplement them here.
 
 document.addEventListener("DOMContentLoaded", () => {
+  const DEFAULT_TIME = "24h"; // the default in filters.json
   const state = {
     data: null,
     search: "",
@@ -18,7 +19,7 @@ document.addEventListener("DOMContentLoaded", () => {
     focusReports: false,
     // True while only the newest mentions built into the page are on screen and data.json is still on its way.
     preview: false,
-    time: "24h",
+    time: DEFAULT_TIME,
     selectedSources: new Set(),
     sourceSortKey: "name",
     sourceSortDirection: "ascending",
@@ -72,11 +73,6 @@ document.addEventListener("DOMContentLoaded", () => {
     statsAuthorsCanvas: document.querySelector("#stats-authors-chart"),
     statsSocialCanvas: document.querySelector("#stats-social-chart"),
     statsPlacesCanvas: document.querySelector("#stats-places-chart"),
-    copyFormatSelect: document.querySelector("#copy-format-select"),
-    // Wraps the select + its visually-hidden <label> — hide/show this, not
-    // just the select, so the orphaned label doesn't linger in the a11y
-    // tree pointing at a hidden control.
-    copyFormatField: document.querySelector("#copy-format-field"),
   };
 
   const TIME_WINDOWS_MS = {
@@ -212,7 +208,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } else if (state.reportsView) {
       window.marinActions(group, { actions: ["share", "bookmark", "print"], feed: "" });
     } else {
-      window.marinActions(group, { actions: ["copy", "download", "share", "bookmark", "print", "rss"], copy: ["text", "html", "markdown"],
+      window.marinActions(group, { actions: ["copy", "download", "share", "bookmark", "print", "rss"], copy: ["text", "html", "markdown", "releases"],
         download: ["csv"], feed: state.rssHref || "", fileName: `Marin Mentions - ${filenameDate()}`, formats: LIST_FORMATS });
     }
   }
@@ -234,7 +230,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // `state` directly, so the two stay separate.
   const reportsHost = {
     announce,
-    filterSummary: () => describeActiveFilters(true),
+    filterSummary: () => describeReportFilters(),
     // The Stats tab's numbers for the report dates and the sidebar filters (not the Time filter).
     stats: (period) => {
       const Core = window.ReportsCore;
@@ -256,7 +252,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const placeIds = new Set((state.data?.monitors || []).filter((m) => m.place).map((m) => m.id));
       const authors = (type) => topCounts(items.filter((i) => i.sourceType === type && i.author && i.author.trim()).map((i) => i.author));
       return {
-        basis: `Mentions from ${Core.formatDate(period.start)} to ${Core.formatDate(period.end)} · ${describeActiveFilters(true)}`,
+        basis: `Mentions from ${Core.formatDate(period.start)} to ${Core.formatDate(period.end)} · ${describeReportFilters()}`,
         totals: {
           mentions: items.length,
           sources: new Set(items.map((i) => i.sourceId)).size,
@@ -306,7 +302,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return !window.location.search && (!window.location.hash || window.location.hash === "#latest");
   }
 
-  const PREVIEW_HOLD = "#filters .search-side, .mm-tabs, #results-toolbar, #copy-format-field, #select-all-field";
+  const PREVIEW_HOLD = "#filters .search-side, .mm-tabs, #results-toolbar, #select-all-field";
   let previewDimmer = null;
   function holdForPreview(on) {
     state.preview = on;
@@ -524,6 +520,7 @@ document.addEventListener("DOMContentLoaded", () => {
     state.selectedMonitors = new Set(chosen.groups.monitor);
     state.selectedFeedSources = new Set(chosen.groups.source);
     if (chosen.groups.time !== "report") state.time = chosen.groups.time;
+    updateRssFeedLink(); // the feed follows the filters, also the ones a link opens with
   }
 
   /** Runs once the column has been drawn: right away if it has, otherwise when it says it is ready. */
@@ -533,7 +530,7 @@ document.addEventListener("DOMContentLoaded", () => {
     else column.addEventListener("marin-filter-ready", callback, { once: true });
   }
 
-  /** The words for the Time choice now showing, for the "Showing: ..." line. */
+  /** The words for the Time choice now showing, for the line above the list. */
   function timeLabel() {
     const select = document.getElementById("latest-filter-panel-time");
     return Array.from(select?.options || []).find((option) => option.value === state.time)?.text;
@@ -611,14 +608,21 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
 
-  // forReports leaves out the Time part: Reports uses its own dates.
-  function describeActiveFilters(forReports = false) {
-    const parts = [];
+  /** The choices that narrow the list beyond how the page opens, for the line above it: "32 mentions / Past week / Novato". */
+  function narrowingChoices() {
+    const { values } = window.marinResultsLine;
+    const named = (list, chosen) => values(list.filter((one) => chosen.has(one.id)).map((one) => one.name).sort((a, b) => a.localeCompare(b)));
+    return [
+      state.time !== DEFAULT_TIME && (timeLabel() || state.time),
+      named(state.data.monitors || [], state.selectedMonitors),
+      named(state.data.sources || [], state.selectedFeedSources),
+      state.search && `“${state.search}”`,
+    ];
+  }
 
-    if (!forReports) {
-      const label = timeLabel();
-      parts.push(label || state.time);
-    }
+  /** The filters a report is made with. Reports uses its own dates, so Time is left out. */
+  function describeReportFilters() {
+    const parts = [];
 
     if (state.selectedMonitors.size > 0) {
       // Named for the facet each choice belongs to: "Place: District 3, Novato · Organization: Sheriff".
@@ -730,26 +734,12 @@ document.addEventListener("DOMContentLoaded", () => {
     if (elements.sort?.value === "oldest") items.reverse();
     state.lastFilteredItems = items;
 
-    const counts = { news: 0, video: 0, social: 0 };
-    items.forEach((item) => {
-      counts[item.sourceType] = (counts[item.sourceType] || 0) + 1;
-    });
-    // One line: "Showing: ..." stays bold (the element's own style), the
-    // mention counts are wrapped in a non-bold nested span so the two
-    // read at different weights on the same line instead of stacking.
     if (elements.activeFilters) {
-      const countsText =
-        `${items.length} mention${items.length === 1 ? "" : "s"} — ` +
-        `News ${counts.news}, Video ${counts.video}, Social ${counts.social}`;
-      const line = document.createDocumentFragment();
-      line.append(`Showing: ${describeActiveFilters()} `);
-      const detail = document.createElement("span");
-      detail.className = "mm-mention-counts";
-      detail.textContent = `(${countsText})`;
-      line.append(detail);
-      // The Showing line is the one count: the column announces it, and offers Reset when nothing matches.
-      if (elements.column?.setResults) elements.column.setResults(items.length, line);
-      else elements.activeFilters.replaceChildren(line);
+      const line = window.marinResultsLine;
+      const node = line({ count: line.count(items.length, "mention", "mentions"), filters: narrowingChoices() });
+      // The one count on the page: the column announces it.
+      if (elements.column?.setResults) elements.column.setResults(items.length, node);
+      else elements.activeFilters.replaceChildren(node);
     }
 
     // A new choice of filters starts again at the first batch; clipping or refreshing keeps what is open.
@@ -795,14 +785,12 @@ document.addEventListener("DOMContentLoaded", () => {
       const shown = state.reportsView ? "report" : state.time;
       if (elements.column.filterState.groups.time !== shown) elements.column.setValue("time", shown);
     }
-    // The "Showing: ..." line describes the list, so it steps aside while the report builder is open. The page's buttons
+    // The line above the list describes it, so it steps aside while the report builder is open. The page's buttons
     // stay (Share, Bookmark and Print there).
     document.querySelectorAll(".mm-results-summary, #rss-feed-status").forEach((node) => {
       node.hidden = state.reportsView;
     });
     loadViewLibraries();
-    // The digest's order picker only applies to the mention list.
-    if (elements.copyFormatField) elements.copyFormatField.hidden = replacesList;
     updateActions();
     // Keep the report's coverage list in step with the sidebar filters.
     window.ReportsUI?.refresh();
@@ -837,6 +825,11 @@ document.addEventListener("DOMContentLoaded", () => {
     state.selectedSources = new Set(event.detail.state.groups["admin-source"]);
     renderSourceTableRows();
   });
+
+  /** "san-francisco" in config/sources.yaml reads "San Francisco". */
+  function regionName(region) {
+    return (region || "").split("-").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
+  }
 
   function renderSourceTableRows() {
     if (!state.data || !elements.sourcesWrap) return;
@@ -878,7 +871,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 data-sort-items="${source.itemCount || 0}"
               >
                 <td>${nameMarkup}</td>
-                <td>${escapeHtml(source.region || "—")}</td>
+                <td>${escapeHtml(regionName(source.region) || "—")}</td>
                 <td>${escapeHtml(SOURCE_TYPE_LABELS[source.type] || source.type)}</td>
                 <td>${statusMarkup}${source.statusDetail ? ` <span class="app-help-text">(${escapeHtml(source.statusDetail)})</span>` : ""}</td>
                 <td>${escapeHtml(lastChecked)}</td>
@@ -1342,7 +1335,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Order (per request): heading, then date + source (date first), then
   // description, then which monitors matched.
   // "(Past 3 days)" — reuses the Time dropdown's own option text, so this
-  // always matches what the sidebar/"Showing:" line say verbatim, for a
+  // always matches what the sidebar and the line above the list say, for a
   // bounded time filter. "(since Aug 3, 2026)" for "All available data",
   // where there's no fixed window to name — derived from the oldest item
   // actually in the digest.
@@ -1580,8 +1573,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function listDigest() {
-    const items = exportItems("copy");
-    return elements.copyFormatSelect?.value === "releases-news" ? buildReleasesFirstDigest(items) : buildDigest(items);
+    return buildDigest(exportItems("copy"));
   }
 
   const LIST_FORMATS = {
@@ -1589,6 +1581,13 @@ document.addEventListener("DOMContentLoaded", () => {
     html: () => listDigest().html,
     // The Markdown is made from the same HTML as the rich text.
     markdown: () => { const holder = document.createElement("div"); holder.innerHTML = listDigest().html; return window.marinContentFormats(holder).markdown; },
+    // The same list, with the stories under the County release each is about.
+    releases: {
+      label: "Releases + news",
+      as: "text",
+      make: () => buildReleasesFirstDigest(exportItems("copy")).text,
+      html: () => buildReleasesFirstDigest(exportItems("copy")).html,
+    },
     csv: () => toCsv(exportItems("download")),
   };
 

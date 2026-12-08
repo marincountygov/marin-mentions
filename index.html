@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="vendor/marinos/marinos.css">
     <link rel="stylesheet" href="assets/app.css">
     <script src="vendor/marinos/marinos.js" defer></script>
+    <script src="assets/results-line.js" defer></script>
     <script src="assets/card.js" defer></script>
     <script src="assets/app.js" defer></script>
   </head>
@@ -54,14 +55,6 @@
             <div class="action-toolbar" id="results-toolbar">
               <marin-sort id="list-sort" for="#media-feed" choices="newest oldest"></marin-sort>
               <marin-actions id="list-actions" context="page" for="#media-feed" actions="share bookmark print"></marin-actions>
-            </div>
-
-            <div id="copy-format-field">
-              <label class="visually-hidden" for="copy-format-select">Copy format</label>
-              <select id="copy-format-select" class="mm-copy-format">
-                <option value="news-releases">News + releases</option>
-                <option value="releases-news">Releases + news</option>
-              </select>
             </div>
 
             <div class="mm-select-all" id="select-all-field">
@@ -153,7 +146,6 @@
               <a class="tab-button" href="?view=stats#latest" data-view="stats">Stats</a>
             </nav>
             <h2>Sources</h2>
-            <p>Every configured source, its ingestion method, and its status as of the last build.</p>
             <div id="sources-table-wrap" class="app-table-wrap"><p class="app-help-text" id="sources-status">Loading Marin Mentions&hellip;</p></div>
           </div>
         </div>
@@ -167,10 +159,8 @@
           <a class="tab-button" href="?view=reports#latest" data-view="reports">Reports</a>
           <a class="tab-button" href="?view=stats#latest" data-view="stats">Stats</a>
         </nav>
-        <div class="app-card">
-          <h2>Subjects</h2>
-          <div id="monitors-list"><p class="app-help-text" id="monitors-status">Loading Marin Mentions&hellip;</p></div>
-        </div>
+        <h2>Subjects</h2>
+        <div id="monitors-list"><p class="app-help-text" id="monitors-status">Loading Marin Mentions&hellip;</p></div>
       </section>
 
       <marin-app-info
@@ -185,7 +175,7 @@
           <p>The list updates on its own about every 15 minutes. Reload the page any time to see the newest list.</p>
 
           <h3>Saving mentions</h3>
-          <p>Check the box next to any mention to save it, or use <strong>Select all</strong> to save everything currently in the list. Once you check a box, a dropdown appears so you can pick which official County announcement that mention is about. If you've saved one or more mentions, the <strong>Copy</strong> button copies only those &mdash; otherwise it copies everything you're currently viewing. The dropdown below the buttons lets you choose how the copied text is organized: by news story, or grouped under each County announcement. The <strong>CSV</strong> button downloads the same list as a spreadsheet file. Saved mentions aren't kept after you close or reload the page.</p>
+          <p>Check the box next to any mention to save it, or use <strong>Select all</strong> to save everything currently in the list. Once you check a box, a dropdown appears so you can pick which official County announcement that mention is about. If you've saved one or more mentions, the <strong>Copy</strong> button copies only those &mdash; otherwise it copies everything you're currently viewing. The Copy menu's <strong>Releases + news</strong> choice groups the stories under each County announcement. The <strong>CSV</strong> button downloads the same list as a spreadsheet file. Saved mentions aren't kept after you close or reload the page.</p>
 
           <h3>Charts</h3>
           <p>Open the <strong>Reports</strong> tab to build a report from the coverage Marin Mentions has found. Pick a date range, choose the coverage you want, put it in sections, then press <strong>Copy for Word</strong> and paste it into a Word document. You can also save the report as a file and open it again later. Reports you are working on are kept in your browser only.</p>

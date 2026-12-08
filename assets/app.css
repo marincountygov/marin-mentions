@@ -30,29 +30,16 @@
   flex: none;
 }
 
-/* Last updated / Showing (with mention counts folded into the same line,
-   in parens) — the button row below is a separate block, not a sibling
-   sharing a flex row with this any more. */
+/* Last updated, then the line above the results (assets/results-line.js). */
 .mm-results-summary {
   display: flex;
   flex-direction: column;
-  gap: 0;
-  margin-bottom: 1rem;
+  margin: 1rem 0 0.5rem;
 }
 
 .mm-results-summary p {
   margin: 0;
-}
-
-#active-filters {
-  font-weight: 700;
-}
-
-/* The "(N mentions — News X, Video Y, Social Z)" parenthetical inside
-   #active-filters reads at normal weight, not inheriting the bold "Showing:
-   ..." text around it. */
-.mm-mention-counts {
-  font-weight: 400;
+  font-size: 0.9375rem;
 }
 
 .mm-select-all {
@@ -87,15 +74,8 @@
   }
 }
 
-/* The order Copy writes its list in: its own line, never among the action buttons. */
-.mm-copy-format {
-  width: auto;
-  margin: 0 0 0.75rem;
-}
-
 @media print {
-  .mm-tabs,
-  #copy-format-field {
+  .mm-tabs {
     display: none;
   }
 }
@@ -109,10 +89,6 @@
    force onto it, so a source link actually reads as a link. */
 .mm-card__source a {
   color: var(--app-accent);
-}
-
-.mm-card__byline time {
-  font-style: italic;
 }
 
 .mm-term,

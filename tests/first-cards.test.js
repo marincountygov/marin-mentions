@@ -41,6 +41,13 @@ test("a card has no photo and no site icon", () => {
   assert.ok(!html.includes("<img"));
 });
 
+test("text that only repeats the headline is left out", () => {
+  const card = (over) => injectFirstCards(PAGE, output([item(1, { title: "Road reopens", ...over })]));
+  assert.ok(!card({ text: "Road reopens!" }).includes("mm-card__text"));
+  assert.ok(!card({ text: "Road reopens Patch", sourceMethod: "google-news" }).includes("mm-card__text"));
+  assert.ok(card({ text: "Road reopens after a week of repairs." }).includes("mm-card__text"));
+});
+
 test("text from a feed is escaped", () => {
   const html = injectFirstCards(PAGE, output([item(1, { title: "<script>alert(1)</script>" })]));
   assert.ok(!html.includes("<script>alert") && html.includes("&lt;script&gt;"));
