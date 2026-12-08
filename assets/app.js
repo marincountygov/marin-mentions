@@ -320,8 +320,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function holdFirstCards() {
     if (!elements.feed?.querySelector("li")) return; // the page was not built with them (npm run dev)
-    if (canKeepFirstCards()) holdForPreview(true);
-    else elements.feed.replaceChildren();
+    if (canKeepFirstCards()) {
+      holdForPreview(true);
+      updateRssFeedLink(); // every toolbar button now, held: three more when data.json arrives wrap the row on a phone and push the cards down
+    } else elements.feed.replaceChildren();
   }
 
   async function loadData({ isRefresh = false } = {}) {
@@ -1882,5 +1884,6 @@ document.addEventListener("DOMContentLoaded", () => {
   scrollToTopOnTabClick(document.querySelector("#app-nav"));
 
   holdFirstCards();
+  document.getElementById("results-toolbar")?.setAttribute("data-ready", ""); // its buttons are drawn: assets/app.css stops holding their space
   loadData();
 });

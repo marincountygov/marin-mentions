@@ -113,12 +113,17 @@ def first_cards(base, browser):
     for selector in ("#filters .search-side", "#latest .mm-tabs", "#results-toolbar", "#select-all-field"):
         require(page.eval_on_selector(selector, "e => e.inert") is True, f"{selector} is held until the full list is in")
     require(page.locator("#media-feed .mm-card__title a").first.is_enabled(), "A story can still be opened from the first cards")
+    top = "() => document.querySelector('#media-feed').getBoundingClientRect().top"
+    require(page.locator("#list-actions [data-marin-action]").count() >= 6, "Every toolbar button is drawn before the data, so the row does not grow when it arrives")
+    page.evaluate("() => document.fonts.ready.then(() => true)")
+    before = page.evaluate(top)
     page.evaluate("() => { window.firstCardsBefore = Array.from(document.querySelectorAll('#media-feed > li')); window.firstCardsTimeBefore = document.querySelector('#media-feed > li time').textContent; }")
     while not held:
         page.wait_for_timeout(50)
     held.pop().fulfill(status=200, content_type="application/json", body=json.dumps(data))
     page.wait_for_function("() => !document.querySelector('#filters .search-side').inert")
     page.wait_for_function("() => !document.querySelector('#active-filters').textContent.includes('Loading all')")
+    require(abs(page.evaluate(top) - before) <= 30, f"The cards stay where they are when the full list arrives (one line of text may wrap): {before} then {page.evaluate(top)}")
     require(page.inner_text("#media-feed > li >> nth=0 >> .mm-card__title") == first_title, "The full list starts with the same story as the first cards")
     built_time = page.evaluate("() => window.firstCardsTimeBefore")
     require(page.evaluate("() => document.querySelector('#media-feed > li time').textContent") != built_time, "A kept card shows the time in the visitor's zone")
