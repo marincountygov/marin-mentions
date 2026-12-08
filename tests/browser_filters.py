@@ -99,7 +99,7 @@ def first_cards(base, browser):
         page.route("**/index.html", lambda route: route.fulfill(status=200, content_type="text/html", body=html))
         page.route("**/data.json*", lambda route: held.append(route))
 
-    # A phone width: the built cards have no photos, so a phone keeps them as they are; a wide screen draws the photos in.
+    # A phone width.
     # Tokyo, whatever the machine's own zone is: the built cards say Pacific time, so the page has to show the visitor's time on a card it keeps.
     context = browser.new_context(viewport={"width": 390, "height": 900}, timezone_id="Asia/Tokyo")
     page = context.new_page()
@@ -110,7 +110,7 @@ def first_cards(base, browser):
     require(page.locator("#media-feed > li").count() == min(100, len(news)), "The page holds the newest mentions before any data has loaded")
     require("Loading all" in page.inner_text("#active-filters"), f"The cards say they are the newest only: {page.inner_text('#active-filters')}")
     page.wait_for_function("() => document.querySelector('#filters .search-side').inert")
-    for selector in ("#filters .search-side", "#content-tab-row", "#results-toolbar", "#select-all-field", "#page-tabs"):
+    for selector in ("#filters .search-side", "#latest .mm-tabs", "#results-toolbar", "#select-all-field"):
         require(page.eval_on_selector(selector, "e => e.inert") is True, f"{selector} is held until the full list is in")
     require(page.locator("#media-feed .mm-card__title a").first.is_enabled(), "A story can still be opened from the first cards")
     page.evaluate("() => { window.firstCardsBefore = Array.from(document.querySelectorAll('#media-feed > li')); window.firstCardsTimeBefore = document.querySelector('#media-feed > li time').textContent; }")
@@ -133,7 +133,7 @@ def first_cards(base, browser):
     serve(page, built)
     page.goto(base + "index.html?time=all")
     page.wait_for_function("() => document.querySelector('#media-feed') && document.querySelector('#media-feed').children.length === 0")
-    require(not page.eval_on_selector("#content-tab-row", "e => e.inert"), "A link with filters holds nothing")
+    require(not page.eval_on_selector("#latest .mm-tabs", "e => e.inert"), "A link with filters holds nothing")
     context.close()
     # A page built without the first cards (npm run dev) draws everything from data.json and holds nothing.
     context = browser.new_context(viewport={"width": 1280, "height": 1000})
@@ -141,26 +141,48 @@ def first_cards(base, browser):
     page.route("**/data.json*", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(data)))
     page.goto(base)
     page.wait_for_selector("#media-feed > li")
-    require(not page.eval_on_selector("#content-tab-row", "e => e.inert"), "Without first cards there is nothing to hold")
+    require(not page.eval_on_selector("#latest .mm-tabs", "e => e.inert"), "Without first cards there is nothing to hold")
     context.close()
 
 
-def phone_photos(base, page):
-    """Wide screens show each card's photo; a phone is not sent the photos at all, and the cards come back with them on a wide screen."""
-    page.set_viewport_size({"width": 1280, "height": 1000})
+def cards_and_toolbar(base, page):
+    """Cards carry no pictures, the toolbar holds only Sort and the action buttons, and Last updated is plain text."""
     page.goto(base + "?time=all")
     page.wait_for_selector("#media-feed > li")
-    require(page.locator("#media-feed img.mm-card__image").count() > 0, "A wide screen shows the photos")
-    requested = []
-    page.on("request", lambda r: requested.append(r.url) if r.resource_type == "image" and "favicon" not in r.url and "mm-card" not in r.url else None)
-    page.set_viewport_size({"width": 390, "height": 800})
-    page.wait_for_function("() => document.querySelectorAll('#media-feed img.mm-card__image').length === 0")
-    require(page.locator("#media-feed > li").count() > 0, "The cards are still there on a phone")
-    page.goto(base + "?time=all")
+    require(page.locator("#media-feed img").count() == 0, "A card has no photo and no site icon")
+    require(page.evaluate("[...document.getElementById('results-toolbar').children].map(e => e.localName).join()") == "marin-sort,marin-actions,div" and page.locator("#results-toolbar select, #results-toolbar input").count() == 0, "Only Sort, the action buttons and the settings button are in the toolbar")
+    require(page.inner_text("#active-filters").endswith(" / All available data") and page.inner_text("#active-filters").split()[1] == "mentions", page.inner_text("#active-filters"))
+    page.fill("#filter-search", "zzzzzz")
+    page.wait_for_function("() => document.getElementById('active-filters').textContent.startsWith('0 mentions')")
+    require(page.locator("#latest .search-results button:visible", has_text="Reset").count() == 0, "Reset is only in the filter column")
+    require(page.locator("#last-updated em").count() == 0 and page.eval_on_selector("#last-updated time", "e => getComputedStyle(e).fontStyle") == "normal", "Last updated is not italic")
+
+
+def rss(base, page):
+    """The RSS button is the feed of what is chosen, also when a link opens with filters; with no such feed it is left out."""
+    for query, feed in (("?time=all", "feeds/all.xml"), ("?time=all&monitors=marin-county", "feeds/monitor-marin-county.xml"), ("?time=all&q=marin", None)):
+        page.goto(base + query)
+        page.wait_for_selector("#media-feed > li")
+        link = page.locator("#list-actions [data-marin-action=rss]")
+        found = link.get_attribute("href") if link.count() else None
+        require((found is None) if feed is None else bool(found and found.endswith(feed)), f"RSS for {query}: {found}")
+
+
+def tabs(base, page):
+    """One tab row, in every section; focus follows the tab that was pressed."""
+    page.goto(base + "?time=all&monitors=marin-county")
     page.wait_for_selector("#media-feed > li")
-    require(page.locator("#media-feed img.mm-card__image").count() == 0, "A phone draws no photos")
-    page.set_viewport_size({"width": 1280, "height": 1000})
-    page.wait_for_function("() => document.querySelectorAll('#media-feed img.mm-card__image').length > 0")
+    require(page.locator("#latest .mm-tabs a").all_inner_texts() == ["Latest", "Subjects", "Sources", "Reports", "Stats"], "The tabs")
+    current = lambda: page.evaluate("[...document.querySelectorAll('.mm-tabs a[aria-current]')].filter(a => a.offsetWidth).map(a => a.dataset.view).join()")
+    require(current() == "latest", current())
+    for frm, to in (("latest", "monitors"), ("monitors", "sources"), ("sources", "stats")):
+        page.click(f".mm-tabs:visible [data-view={to}]")
+        page.wait_for_function(f"() => document.activeElement?.dataset.view === '{to}' && document.activeElement.offsetWidth > 0")
+        require(current() == to, f"{frm} to {to}: {current()}")
+    page.wait_for_selector("#stats-grid canvas[aria-label*='.']")
+    require(page.locator("#stats-grid canvas").first.evaluate("c => c.getBoundingClientRect().width") > 100, "Charts opened from another section have a size")
+    page.click("#latest [data-view=latest]")
+    require(page.is_visible("#media-feed") and "monitors=marin-county" in page.url and "view=" not in page.url, f"Latest brings the list back and keeps the filters: {page.url}")
 
 
 def run(base, page):
@@ -205,23 +227,22 @@ def run(base, page):
     later = ("vendor/chart.min.js", "reports/core.js", "reports/render.js", "reports/ui.js")
     require(not any(name in loaded() for name in later), f"Loaded with the page: {[n for n in loaded() if n in later]}")
     with page.expect_response(lambda r: r.url.endswith("vendor/chart.min.js")):
-        page.click("#stats-toggle")
+        page.click("#latest [data-view=stats]")
     page.wait_for_selector("#stats-grid canvas[aria-label*='.']")
     require("vendor/chart.min.js" in loaded() and "reports/ui.js" not in loaded(), "Stats fetches Chart.js and only that")
-    page.click("#reports-toggle")
+    page.click("#latest [data-view=reports]")
     page.wait_for_selector("#reports-root h3")
     page.wait_for_selector("#rp-heading:focus")
-    page.click("#stats-toggle")
-    page.click("#stats-toggle")
+    page.click("#latest [data-view=latest]")
 
     # Stats still draws and resizes with the panel.
-    page.click("#stats-toggle")
+    page.click("#latest [data-view=stats]")
     page.wait_for_selector("#stats-grid canvas")
     page.click("#latest-filter-panel-toggle")
     page.wait_for_timeout(300)
     require(page.locator("#stats-grid canvas").first.evaluate("c => c.getBoundingClientRect().width") > 100, "Charts keep their size when the panel is hidden")
     page.click("#latest-filter-panel-toggle")
-    page.click("#stats-toggle")
+    page.click("#latest [data-view=latest]")
 
     # Sources has its own panel and its own remembered choice.
     page.goto(base + "#sources")
@@ -266,6 +287,24 @@ def run(base, page):
         page.wait_for_function(f"() => /Copied/.test({status}?.textContent || '')")
         copied = page.evaluate("navigator.clipboard.readText()")
         require(marker in copied, f"Copy as {choice} puts {choice} on the clipboard: {copied[:200]}")
+    # A story checked and matched to a release: the two orders differ, in every format.
+    page.check("#media-feed [data-clip-id] >> nth=0")
+    choices = page.locator("#media-feed .mm-card__release select >> nth=0")
+    if choices.locator("option").count() > 1:
+        choices.select_option(index=1)
+        for kind in ("text", "html", "markdown"):
+            copied = []
+            for order in ("news", "releases"):
+                page.click("#copy-settings .menu-toggle")
+                page.click(f"#copy-settings [data-copy-order={order}]")
+                require(page.get_attribute(f"#copy-settings [data-copy-order={order}]", "aria-pressed") == "true" and page.is_hidden("#copy-settings-panel"), "The order is chosen and the menu closes")
+                page.evaluate(f"{status}.textContent = ''")
+                page.click("#list-actions [data-marin-action=copy]")
+                page.click(f"#list-actions [data-marin-action=copy] + .menu-panel button[data-format={kind}]")
+                page.wait_for_function(f"() => /Copied/.test({status}?.textContent || '')")
+                copied.append(page.evaluate("navigator.clipboard.readText()"))
+            require("Release:" in copied[0] and copied[1].index("Release:") < copied[1].index("🟢") and copied[0].index("Release:") > copied[0].index("🟢"), f"The two {kind} orders: {copied}")
+    page.uncheck("#media-feed [data-clip-id] >> nth=0")
     require(page.locator("#list-actions .menu-panel:not([hidden])").count() == 0, "The Copy menu closes after a choice")
     require(page.locator("#media-feed > li marin-actions [data-marin-action=copy]").count() == page.locator("#media-feed > li").count(), "A Copy button on every card")
     page.click("#media-feed > li >> nth=0 >> marin-actions [data-marin-action=copy]")
@@ -294,7 +333,9 @@ def main():
                 page.on("console", lambda m: problems.append(m.text) if m.type == "error" and "lighthouse" not in m.text and "localhost:8935" not in m.text else None)
                 run(base, page)
                 batches(base, page)
-                phone_photos(base, page)
+                cards_and_toolbar(base, page)
+                tabs(base, page)
+                rss(base, page)
                 context.close()
             browser.close()
     finally:

@@ -88,7 +88,6 @@ async function fetchYoutubeSource(source, { monitors, apiKey }) {
         link: `https://www.youtube.com/watch?v=${item.id.videoId}`,
         description: item.snippet.description,
         publishedAt: item.snippet.publishedAt,
-        image: item.snippet.thumbnails?.high?.url || item.snippet.thumbnails?.default?.url,
         author: item.snippet.channelTitle,
         sourceId: source.id,
         sourceName: item.snippet.channelTitle,

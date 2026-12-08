@@ -36,10 +36,16 @@ test("the time is Pacific time, whatever zone the build runs in", () => {
   assert.ok(html.includes(">Nov 3, 10:05 AM</time>"), html);
 });
 
-test("no photos in the page (the page does not know the screen); a card with one keeps the room for it", () => {
-  const html = injectFirstCards(PAGE, output([item(1, { image: "https://example.com/p.jpg" }), item(2)]));
-  assert.ok(!html.includes("mm-card__image"));
-  assert.equal((html.match(/mm-card--image-space/g) || []).length, 1);
+test("a card has no photo and no site icon", () => {
+  const html = injectFirstCards(PAGE, output([item(1, { image: "https://example.com/p.jpg" })]));
+  assert.ok(!html.includes("<img"));
+});
+
+test("text that only repeats the headline is left out", () => {
+  const card = (over) => injectFirstCards(PAGE, output([item(1, { title: "Road reopens", ...over })]));
+  assert.ok(!card({ text: "Road reopens!" }).includes("mm-card__text"));
+  assert.ok(!card({ text: "Road reopens Patch", sourceMethod: "google-news" }).includes("mm-card__text"));
+  assert.ok(card({ text: "Road reopens after a week of repairs." }).includes("mm-card__text"));
 });
 
 test("text from a feed is escaped", () => {

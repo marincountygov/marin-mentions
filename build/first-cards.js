@@ -31,10 +31,8 @@ function injectFirstCards(html, output, count = FIRST_CARDS) {
     clipOf: () => undefined,
     releaseOptionsFor: () => "",
     formatTime,
-    showImages: () => false,
-    reserveImageSpace: true,
   });
-  // The default list is "All" over the past 24 hours, which is News and Video; Social appears only under its own tab.
+  // The default list is the past 24 hours of News and Video; Social appears only when one of its sources is chosen.
   const since = new Date(output.generatedAt || Date.now()).getTime() - DEFAULT_WINDOW_MS;
   const shown = output.items.filter((item) => item.sourceType !== "social" && new Date(item.publishedAt).getTime() >= since);
   const items = shown.slice(0, count);

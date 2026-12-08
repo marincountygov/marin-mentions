@@ -159,7 +159,6 @@ async function fetchBlueskySource(source, { monitors }) {
         description: post.record?.text,
         publishedAt: post.record?.createdAt,
         author: post.author?.displayName || handle,
-        image: post.embed?.images?.[0]?.thumb,
         sourceId: source.id,
         sourceName: "Bluesky",
         sourceMethod: "bluesky",

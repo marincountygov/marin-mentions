@@ -20,13 +20,12 @@
     return `${text.slice(0, max).trim()}…`;
   }
 
-  function faviconUrl(item) {
-    try {
-      const hostname = new URL(item.sourceUrl).hostname;
-      return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(hostname)}&sz=32`;
-    } catch {
-      return null;
-    }
+  /** Whether a story's text only says its headline again: the same words, or (Google News) the headline and the publisher's name. */
+  function repeatsTitle(item) {
+    const words = (value) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    const title = words(item.title);
+    const text = words(item.text);
+    return text === title || (item.sourceMethod === "google-news" && text.startsWith(title));
   }
 
   function monitorBadges(matchedMonitorIds, monitorName) {
@@ -70,21 +69,17 @@
    *   clipOf(id)               the clip ({ releaseId }) for an item that is clipped, else undefined
    *   releaseOptionsFor(item, clip)  the <option> list for a clipped item
    *   formatTime(date)         { text, title } for the byline (the page uses the visitor's time zone, the build Pacific time)
-   *   showImages()             whether a card draws its photo (not on a phone)
-   *   reserveImageSpace        a card whose photo is not drawn keeps the room for it on wide screens (the build sets this)
    */
-  function createCardRenderer({ monitorName, clipOf, releaseOptionsFor, formatTime, showImages, reserveImageSpace = false }) {
+  function createCardRenderer({ monitorName, clipOf, releaseOptionsFor, formatTime }) {
     return function renderCard(item) {
       const date = new Date(item.publishedAt);
       const heading = item.title || item.text?.slice(0, 120) || item.source;
-      const showSeparateSnippet = item.title && item.text;
-      const favicon = faviconUrl(item);
+      const showSeparateSnippet = item.title && item.text && !repeatsTitle(item);
       const clip = clipOf(item.id);
-      const drawImage = item.image && showImages();
       const time = formatTime(date);
 
       return (
-        `<li class="app-card mm-card${item.image && !drawImage && reserveImageSpace ? " mm-card--image-space" : ""}">` +
+        `<li class="app-card mm-card">` +
         `<span class="mm-card__select">` +
         // Includes the heading, not just "Clip this mention" — the checkbox
         // comes before the heading in reading order, so a generic label
@@ -93,14 +88,12 @@
         `<label class="visually-hidden" for="clip-${escapeHtml(item.id)}">Clip: ${escapeHtml(heading)}</label>` +
         `<input type="checkbox" id="clip-${escapeHtml(item.id)}" data-clip-id="${escapeHtml(item.id)}"${clip ? " checked" : ""}>` +
         `</span>` +
-        (drawImage ? `<img class="mm-card__image" src="${escapeHtml(item.image)}" alt="" loading="lazy">` : "") +
         `<div class="mm-card__body">` +
         `<h3 class="mm-card__title">` +
         `<a href="${escapeHtml(item.url)}">${escapeHtml(heading)}</a></h3>` +
         `<p class="mm-card__byline">` +
         `<time datetime="${date.toISOString()}" title="${escapeHtml(time.title)}">${escapeHtml(time.text)}</time>` +
         ` — ` +
-        (favicon ? `<img class="mm-card__favicon" src="${escapeHtml(favicon)}" alt="" loading="lazy">` : "") +
         `<span class="mm-card__source">${
           item.sourceUrl
             ? `<a href="${escapeHtml(item.sourceUrl)}">${escapeHtml(item.source)}</a>`
@@ -117,5 +110,5 @@
     };
   }
 
-  return { createCardRenderer, escapeHtml, truncate, faviconUrl };
+  return { createCardRenderer, escapeHtml, truncate };
 });

@@ -18,9 +18,8 @@ const path = require("path");
 
 const SITE_URL = "https://marincountygov.github.io/marin-mentions/";
 
-// Matches the UI's content-type tabs (index.html's data-content-type
-// buttons) minus "all", which is handled separately below as the combined
-// feed. "official" is cross-cutting (an item's source is official,
+// One feed for each group in the Sources filter. The page no longer links
+// to these; they stay published for people who already subscribe. "official" is cross-cutting (an item's source is official,
 // independent of its sourceType) — see assets/app.js's
 // computeOfficialSourceIds() and its own comment on why this can't be a
 // plain sourceType check.
@@ -108,7 +107,8 @@ function buildFeeds({ items, monitors, officialSourceIds, outDir }) {
     results.push({ filename, count: feedItems.length });
   }
 
-  writeFeed("all.xml", "Marin Mentions — All", "All mentions tracked by Marin Mentions.", items);
+  // The page's default list, Latest: Social is left out, as it is there.
+  writeFeed("all.xml", "Marin Mentions — Latest", "News and video mentions tracked by Marin Mentions.", items.filter((item) => item.sourceType !== "social"));
 
   for (const type of CONTENT_TYPES) {
     const typeItems =

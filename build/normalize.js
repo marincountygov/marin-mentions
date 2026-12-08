@@ -60,7 +60,7 @@ const SOURCE_TYPE_BY_METHOD = {
  * Normalize a raw connector item into the common MediaItem shape.
  *
  * MediaItem = {
- *   id, platform, source, sourceType, title, text, author, url, image,
+ *   id, platform, source, sourceType, title, text, author, url,
  *   publishedAt, matchedTerms: [], matchedMonitors: [], sourceMethod,
  * }
  *
@@ -84,7 +84,6 @@ function normalizeItem(raw) {
     author: raw.author,
     handle: raw._authorHandle,
     url: raw.link,
-    image: raw.image,
     publishedAt,
     matchedTerms: [],
     matchedMonitors: [],

@@ -25,7 +25,7 @@
       "default-src": ["'self'"],
       "script-src": ["'self'"],
       "style-src": ["'self'"],
-      "img-src": ["'self'", "https:", "data:"],
+      "img-src": ["'self'", "data:"],
       "font-src": ["'self'"],
       "connect-src": ["'self'", "https://marincountygov.github.io/marin-os/catalog.json", "https://marincountygov.github.io/marin-os/data/lighthouse.json", "https://marincountygov.github.io/marin-os/data/tech.json", "https://api.github.com"],
       "object-src": ["'none'"],

@@ -24,7 +24,7 @@ const PRUNE_DAYS = 60;
 // the two files.
 const SOCIAL_METHODS = new Set(["bluesky", "nextdoor"]);
 
-/** Guards the News/Video/Social split the UI's content-type tabs rely on
+/** Guards the News/Video/Social split the list and the Sources filter rely on
  * entirely (assets/app.js's matchesFilters() trusts item.sourceType with
  * no further check) — fail the build loudly if a social-method item isn't
  * classified sourceType: "social", or vice versa, instead of letting a
@@ -263,6 +263,7 @@ async function buildOnce({ previousSnapshotPath, outPath, env = process.env }) {
   pruned.forEach((item) => {
     delete item._contentId;
     delete item._matchChars;
+    delete item.image; // kept on stories stored before cards lost their photos
   });
 
   const output = {

@@ -35,9 +35,9 @@ def require(condition, message):
 def run(base, context, page, problems):
     page.goto(base + "?view=reports&time=all")
     page.wait_for_selector("#reports-root h3")
-    toggles = page.locator("#content-tab-row > button").all_inner_texts()
-    require(toggles == ["Reports", "Stats"], f"Reports must sit left of Stats: {toggles}")
-    require(page.get_attribute("#reports-toggle", "aria-pressed") == "true", "Reports toggle not pressed")
+    toggles = page.locator("#latest .mm-tabs a").all_inner_texts()
+    require(toggles == ["Latest", "Subjects", "Sources", "Reports", "Stats"], f"Tabs: {toggles}")
+    require(page.get_attribute("#latest [data-view=reports]", "aria-current") == "page", "Reports toggle not pressed")
     require(page.is_hidden("#media-feed") and page.is_hidden("#stats-grid"), "List and Stats should be hidden")
     require(page.locator("#reports-root h3").first.inner_text() == "Create a report", "Start screen missing")
     require(page.locator("#reports-root .app-card h4").all_inner_texts()[:2] == ["Media coverage report", "Custom report"], "Templates missing")
@@ -223,16 +223,16 @@ def run(base, context, page, problems):
     require(page.get_by_text("Create reports using media coverage").count() == 0, "Start text should be gone")
 
     # Pressing Reports while in Reports stays in Reports.
-    page.click("#reports-toggle")
-    require(page.get_attribute("#reports-toggle", "aria-pressed") == "true" and page.is_visible("#reports-panel"), "Reports toggled itself off")
+    page.click("#latest [data-view=reports]")
+    require(page.get_attribute("#latest [data-view=reports]", "aria-current") == "page" and page.is_visible("#reports-panel"), "Reports toggled itself off")
     require("view=reports" in page.url, "URL lost the Reports view")
 
     # Leaving Reports brings back the list, and Stats still works.
-    page.click("#content-tabs [data-content-type=all]")
+    page.click("#latest [data-view=latest]")
     require(page.is_visible("#media-feed") and page.is_hidden("#reports-panel"), "List did not come back")
-    page.click("#stats-toggle")
+    page.click("#latest [data-view=stats]")
     require(page.is_visible("#stats-grid") and page.is_hidden("#reports-panel"), "Stats did not open")
-    page.click("#reports-toggle")
+    page.click("#latest [data-view=reports]")
     require(page.is_visible("#reports-panel") and page.is_hidden("#stats-grid"), "Reports did not open from Stats")
     require("view=reports" in page.url, "URL does not record the Reports view")
 

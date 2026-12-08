@@ -38,7 +38,6 @@ async function fetchBlueskyAuthorSource(source) {
         description: post.record?.text,
         publishedAt: post.record?.createdAt,
         author: post.author?.displayName || handle,
-        image: post.embed?.images?.[0]?.thumb,
         sourceId: source.id,
         sourceName: source.name,
         sourceMethod: "bluesky",

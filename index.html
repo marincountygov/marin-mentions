@@ -3,16 +3,17 @@
   <head>
     <meta charset="utf-8">
     <!-- BEGIN generated security meta: python3 scripts/sync-security-meta.py --write -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: data:; font-src 'self'; connect-src 'self' https://marincountygov.github.io/marin-os/catalog.json https://marincountygov.github.io/marin-os/data/lighthouse.json https://marincountygov.github.io/marin-os/data/tech.json https://api.github.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://marincountygov.github.io/marin-os/catalog.json https://marincountygov.github.io/marin-os/data/lighthouse.json https://marincountygov.github.io/marin-os/data/tech.json https://api.github.com; object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <!-- END generated security meta -->
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Marin Mentions | Marin County</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='10' fill='%23000'/%3E%3Cg fill='none' stroke='%23e5b53b' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round' transform='translate(9,9) scale(1.25)'%3E%3Cpath d='M20.341 6.484A10 10 0 0 1 10.266 21.85'/%3E%3Cpath d='M3.659 17.516A10 10 0 0 1 13.74 2.152'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Ccircle cx='19' cy='5' r='2'/%3E%3Ccircle cx='5' cy='19' r='2'/%3E%3C/g%3E%3C/svg%3E">
     <meta name="description" content="A live media-monitoring console tracking Bay Area news, video, and social mentions of configured keywords and phrases.">
-    <link rel="alternate" type="application/rss+xml" title="Marin Mentions — All" href="feeds/all.xml">
+    <link rel="alternate" type="application/rss+xml" title="Marin Mentions — Latest" href="feeds/all.xml">
     <link rel="stylesheet" href="vendor/marinos/marinos.css">
     <link rel="stylesheet" href="assets/app.css">
     <script src="vendor/marinos/marinos.js" defer></script>
+    <script src="assets/results-line.js" defer></script>
     <script src="assets/card.js" defer></script>
     <script src="assets/app.js" defer></script>
   </head>
@@ -28,7 +29,6 @@
       </template>
     </marin-app-header>
 
-    <nav class="mm-page-tabs" id="page-tabs" aria-label="Sections"><a href="#latest" aria-current="page">Latest</a><a href="#monitors">Subjects</a><a href="#sources">Sources</a></nav>
     <main id="main" class="container app-main">
       <div id="app-status-message" class="visually-hidden" role="status" aria-live="polite"></div>
 
@@ -39,19 +39,13 @@
           <div class="search-side" data-filter-column="filters.json" data-filter-name="latest"></div>
 
           <div class="search-results">
-            <div id="content-tab-row" class="tab-list">
-              <div role="tablist" aria-label="Content type" id="content-tabs">
-                <button type="button" role="tab" aria-selected="true" data-content-type="all" class="tab-button">All</button>
-                <button type="button" role="tab" aria-selected="false" data-content-type="news" class="tab-button">News</button>
-                <button type="button" role="tab" aria-selected="false" data-content-type="video" class="tab-button">Video</button>
-                <button type="button" role="tab" aria-selected="false" data-content-type="social" class="tab-button">Social</button>
-                <button type="button" role="tab" aria-selected="false" data-content-type="official" class="tab-button">Official</button>
-              </div>
-              <!-- Not inside the tablist: Stats is a view toggle, not a content-type tab, and a
-                   tablist may only contain tabs (ARIA required children). -->
-              <button type="button" id="reports-toggle" class="tab-button" aria-pressed="false">Reports</button>
-              <button type="button" id="stats-toggle" class="tab-button" aria-pressed="false">Stats</button>
-            </div>
+            <nav class="tab-list mm-tabs" aria-label="Sections">
+              <a class="tab-button" href="#latest" data-view="latest" aria-current="page">Latest</a>
+              <a class="tab-button" href="#monitors" data-view="monitors">Subjects</a>
+              <a class="tab-button" href="#sources" data-view="sources">Sources</a>
+              <a class="tab-button" href="?view=reports#latest" data-view="reports">Reports</a>
+              <a class="tab-button" href="?view=stats#latest" data-view="stats">Stats</a>
+            </nav>
 
             <div class="mm-results-summary">
               <p class="app-help-text" id="last-updated">Loading Marin Mentions&hellip;</p>
@@ -60,14 +54,17 @@
 
             <div class="action-toolbar" id="results-toolbar">
               <marin-sort id="list-sort" for="#media-feed" choices="newest oldest"></marin-sort>
-              <span id="copy-format-field">
-                <label class="visually-hidden" for="copy-format-select">Copy format</label>
-                <select id="copy-format-select" class="mm-copy-format">
-                  <option value="news-releases">News + releases</option>
-                  <option value="releases-news">Releases + news</option>
-                </select>
-              </span>
               <marin-actions id="list-actions" context="page" for="#media-feed" actions="share bookmark print"></marin-actions>
+              <div class="menu" id="copy-settings">
+                <button type="button" class="action-button menu-toggle" aria-label="Copy settings" title="Copy settings" aria-expanded="false" aria-controls="copy-settings-panel">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>
+                  <svg class="menu-toggle__caret" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+                <div id="copy-settings-panel" class="menu-panel" hidden>
+                  <button type="button" data-button-kind="menu-item" data-copy-order="news" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> News + releases</button>
+                  <button type="button" data-button-kind="menu-item" data-copy-order="releases" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Releases + news</button>
+                </div>
+              </div>
             </div>
 
             <div class="mm-select-all" id="select-all-field">
@@ -147,19 +144,31 @@
       </section>
 
       <section id="sources" class="app-page-heading" data-tab-section="sources" hidden>
-        <h2>Sources</h2>
-        <p>Every configured source, its ingestion method, and its status as of the last build.</p>
-
         <div class="search-layout" id="sources-layout">
           <div class="search-side" data-filter-column="filters-sources.json" data-filter-name="sources"></div>
 
           <div class="search-results">
+            <nav class="tab-list mm-tabs" aria-label="Sections">
+              <a class="tab-button" href="#latest" data-view="latest">Latest</a>
+              <a class="tab-button" href="#monitors" data-view="monitors">Subjects</a>
+              <a class="tab-button" href="#sources" data-view="sources" aria-current="page">Sources</a>
+              <a class="tab-button" href="?view=reports#latest" data-view="reports">Reports</a>
+              <a class="tab-button" href="?view=stats#latest" data-view="stats">Stats</a>
+            </nav>
+            <h2>Sources</h2>
             <div id="sources-table-wrap" class="app-table-wrap"><p class="app-help-text" id="sources-status">Loading Marin Mentions&hellip;</p></div>
           </div>
         </div>
       </section>
 
-      <section id="monitors" class="app-card" data-tab-section="monitors" hidden>
+      <section id="monitors" class="app-page-heading" data-tab-section="monitors" hidden>
+        <nav class="tab-list mm-tabs" aria-label="Sections">
+          <a class="tab-button" href="#latest" data-view="latest">Latest</a>
+          <a class="tab-button" href="#monitors" data-view="monitors" aria-current="page">Subjects</a>
+          <a class="tab-button" href="#sources" data-view="sources">Sources</a>
+          <a class="tab-button" href="?view=reports#latest" data-view="reports">Reports</a>
+          <a class="tab-button" href="?view=stats#latest" data-view="stats">Stats</a>
+        </nav>
         <h2>Subjects</h2>
         <div id="monitors-list"><p class="app-help-text" id="monitors-status">Loading Marin Mentions&hellip;</p></div>
       </section>
@@ -176,11 +185,11 @@
           <p>The list updates on its own about every 15 minutes. Reload the page any time to see the newest list.</p>
 
           <h3>Saving mentions</h3>
-          <p>Check the box next to any mention to save it, or use <strong>Select all</strong> to save everything currently in the list. Once you check a box, a dropdown appears so you can pick which official County announcement that mention is about. If you've saved one or more mentions, the <strong>Copy</strong> button copies only those &mdash; otherwise it copies everything you're currently viewing. The dropdown next to Copy lets you choose how the copied text is organized: by news story, or grouped under each County announcement. The <strong>CSV</strong> button downloads the same list as a spreadsheet file. Saved mentions aren't kept after you close or reload the page.</p>
+          <p>Check the box next to any mention to save it, or use <strong>Select all</strong> to save everything currently in the list. Once you check a box, a dropdown appears so you can pick which official County announcement that mention is about. If you've saved one or more mentions, the <strong>Copy</strong> button copies only those &mdash; otherwise it copies everything you're currently viewing. The settings button lets you choose how the copied text is organized: <strong>News + releases</strong> lists it by news story, and <strong>Releases + news</strong> groups the stories under each County announcement. The <strong>CSV</strong> button downloads the same list as a spreadsheet file. Saved mentions aren't kept after you close or reload the page.</p>
 
           <h3>Charts</h3>
-          <p>Click the <strong>Reports</strong> button to build a report from the coverage Marin Mentions has found. Pick a date range, choose the coverage you want, put it in sections, then press <strong>Copy for Word</strong> and paste it into a Word document. You can also save the report as a file and open it again later. Reports you are working on are kept in your browser only.</p>
-          <p>Click the <strong>Stats</strong> button to see charts instead of the list &mdash; a summary row of key numbers, how many mentions came in over time, which topics and places came up most often (including which topics are trending compared to the period right before), a <strong>News</strong> section (top outlets and reporters) and a <strong>Social</strong> section (top Bluesky accounts). The charts match whatever you're currently filtering by. Each chart has its own <strong>Copy</strong> and <strong>Download</strong> buttons for its image. The <strong>Copy</strong> button above the charts puts every chart on your clipboard so you can paste them into an email or chat message. (The summary row and the Trending Topics table aren't charts, so they're not included &mdash; copy that table's numbers by hand if you need them elsewhere.)</p>
+          <p>Open the <strong>Reports</strong> tab to build a report from the coverage Marin Mentions has found. Pick a date range, choose the coverage you want, put it in sections, then press <strong>Copy for Word</strong> and paste it into a Word document. You can also save the report as a file and open it again later. Reports you are working on are kept in your browser only.</p>
+          <p>Open the <strong>Stats</strong> tab to see charts instead of the list &mdash; a summary row of key numbers, how many mentions came in over time, which topics and places came up most often (including which topics are trending compared to the period right before), a <strong>News</strong> section (top outlets and reporters) and a <strong>Social</strong> section (top Bluesky accounts). The charts match whatever you're currently filtering by. Each chart has its own <strong>Copy</strong> and <strong>Download</strong> buttons for its image. The <strong>Copy</strong> button above the charts puts every chart on your clipboard so you can paste them into an email or chat message. (The summary row and the Trending Topics table aren't charts, so they're not included &mdash; copy that table's numbers by hand if you need them elsewhere.)</p>
 
           <h3>Things to know</h3>
           <ul>
