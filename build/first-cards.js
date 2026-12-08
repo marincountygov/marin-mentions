@@ -13,6 +13,7 @@ const FIRST_CARDS = 100;
 // The page's default time range (filters.json), so the cards built in are the ones the page shows first.
 const DEFAULT_WINDOW_MS = 24 * 60 * 60 * 1000;
 const CARDS = /<!-- first-cards:start -->[\s\S]*?<!-- first-cards:end -->/;
+const UPDATED = /<!-- first-updated:start -->[\s\S]*?<!-- first-updated:end -->/;
 const NOTE = /<!-- first-note:start -->[\s\S]*?<!-- first-note:end -->/;
 
 // The County is in California, and the build runs in UTC: the time on a card is Pacific. The page shows the visitor's own.
@@ -38,7 +39,12 @@ function injectFirstCards(html, output, count = FIRST_CARDS) {
   const items = shown.slice(0, count);
   const total = shown.length;
   const note = `Showing the newest ${items.length} mentions. Loading all ${total.toLocaleString("en-US")}…`;
+  // The same words the page writes when data.json arrives (renderLastUpdated() in assets/app.js), so the line does not grow to two on a
+  // phone and push the cards down.
+  const built = new Date(output.generatedAt || Date.now());
+  const updated = `Last updated: <time datetime="${built.toISOString()}">${formatTime(built).text}</time> (refreshes ~15 minutes)`;
   return html
+    .replace(UPDATED, () => `<!-- first-updated:start -->${updated}<!-- first-updated:end -->`)
     .replace(CARDS, () => `<!-- first-cards:start -->${items.map(renderCard).join("")}<!-- first-cards:end -->`)
     .replace(NOTE, () => `<!-- first-note:start -->${note}<!-- first-note:end -->`);
 }

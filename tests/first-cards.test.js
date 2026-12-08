@@ -24,6 +24,12 @@ test("says how many mentions are loading, with the count of what the default lis
   assert.ok(html.includes("Showing the newest 1 mentions. Loading all 2…"), html);
 });
 
+test("says when the list was built, in Pacific time, in place of the loading words", () => {
+  const html = injectFirstCards('<p><!-- first-updated:start -->Loading<!-- first-updated:end --></p>' + PAGE, output([item(1)]));
+  assert.ok(html.includes('Last updated: <time datetime="2026-11-04T00:00:00.000Z">Nov 3, 4:00 PM</time> (refreshes ~15 minutes)'), html);
+  assert.ok(!html.includes("Loading<"));
+});
+
 test("a card carries what the page's own card does: the clip box, the title link, the monitor button and the copy buttons", () => {
   const html = injectFirstCards(PAGE, output([item(1)]));
   for (const part of ['data-clip-id="i1"', '<h3 class="mm-card__title"><a href="https://example.com/1"', 'data-filter-monitor="fire"', ">Fire</button>", 'data-copy-item="i1"', 'class="mm-card__release" hidden']) {

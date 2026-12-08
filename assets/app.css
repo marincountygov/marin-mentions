@@ -42,6 +42,30 @@
   font-size: 0.9375rem;
 }
 
+/* The page shows before this app's script has drawn all of the toolbar's buttons. On a phone they wrap to more rows, so the toolbar
+   keeps their height until then and the cards below do not move. */
+#results-toolbar:not([data-ready]) {
+  align-content: flex-start;
+}
+
+@media (max-width: 565.98px) {
+  #results-toolbar:not([data-ready]) {
+    min-height: 6rem;
+  }
+}
+
+@media (max-width: 453.98px) {
+  #results-toolbar:not([data-ready]) {
+    min-height: 9.25rem;
+  }
+}
+
+@media (max-width: 375.98px) {
+  #results-toolbar:not([data-ready]) {
+    min-height: 12.5rem;
+  }
+}
+
 .mm-select-all {
   margin: 0 0 0.5rem;
 }
