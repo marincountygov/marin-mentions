@@ -76,7 +76,7 @@ build/normalize.js  ->  build/match.js  ->  build/dedupe.js
 
 An RSS reader fetches a URL and parses XML — it can't run `assets/app.js`, so a feed can only ever be one of a finite set of files built in advance, not an arbitrary combination of whatever's currently selected in the console. `build/feeds.js` builds three kinds of feed, all from the exact same matched/deduped/pruned item list that becomes `data.json`, written to `feeds/` next to it:
 
-- `feeds/all.xml` — everything.
+- `feeds/all.xml` — the Latest list: news and video, with Social left out.
 - `feeds/type-{news,video,social,official}.xml` — one per content type, kept for people who already subscribe; the page does not link to them (`official` mirrors the UI's cross-cutting official-source check, not a `sourceType` value).
 - `feeds/monitor-<id>.xml` — one per monitor in `config/monitors.yaml`.
 

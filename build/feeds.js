@@ -107,7 +107,8 @@ function buildFeeds({ items, monitors, officialSourceIds, outDir }) {
     results.push({ filename, count: feedItems.length });
   }
 
-  writeFeed("all.xml", "Marin Mentions — All", "All mentions tracked by Marin Mentions.", items);
+  // The page's default list, Latest: Social is left out, as it is there.
+  writeFeed("all.xml", "Marin Mentions — Latest", "News and video mentions tracked by Marin Mentions.", items.filter((item) => item.sourceType !== "social"));
 
   for (const type of CONTENT_TYPES) {
     const typeItems =
