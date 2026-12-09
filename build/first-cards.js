@@ -13,8 +13,7 @@ const FIRST_CARDS = 100;
 // The page's default time range (filters.json), so the cards built in are the ones the page shows first.
 const DEFAULT_WINDOW_MS = 24 * 60 * 60 * 1000;
 const CARDS = /<!-- first-cards:start -->[\s\S]*?<!-- first-cards:end -->/;
-const UPDATED = /<!-- first-updated:start -->[\s\S]*?<!-- first-updated:end -->/;
-const NOTE = /<!-- first-note:start -->[\s\S]*?<!-- first-note:end -->/;
+const RESULTS = /<!-- first-results:start -->[\s\S]*?<!-- first-results:end -->/;
 
 // The County is in California, and the build runs in UTC: the time on a card is Pacific. The page shows the visitor's own.
 const pacific = { timeZone: "America/Los_Angeles" };
@@ -23,7 +22,7 @@ const formatTime = (date) => ({
   title: date.toLocaleString("en-US", pacific),
 });
 
-/** `output` is the object written to data.json (items already newest first). Returns `html` with the cards and a note put in. */
+/** `output` is the object written to data.json (items already newest first). Returns `html` with the cards and the results line put in. */
 function injectFirstCards(html, output, count = FIRST_CARDS) {
   if (!CARDS.test(html)) throw new Error("index.html has no first-cards markers");
   const renderCard = createCardRenderer({
@@ -36,15 +35,17 @@ function injectFirstCards(html, output, count = FIRST_CARDS) {
   const shown = output.items.filter((item) => item.sourceType !== "social" && new Date(item.publishedAt).getTime() >= since);
   const items = shown.slice(0, count);
   const total = shown.length;
-  const note = `Showing the newest ${items.length} mentions. Loading all ${total.toLocaleString("en-US")}…`;
-  // The same words the page writes when data.json arrives (renderLastUpdated() in assets/app.js), so the line does not grow to two on a
-  // phone and push the cards down.
+  // The shell's <marin-results> with the time and the first batch, and the same words it draws from them, so the line shows with the
+  // page and does not change height when the shell draws it.
   const built = new Date(output.generatedAt || Date.now());
-  const updated = `Last updated: <time datetime="${built.toISOString()}">${formatTime(built).text}</time> (refreshes ~15 minutes)`;
+  const results = `<marin-results id="results-line" for="#media-feed" updated="${built.toISOString()}" shown="${items.length}" total="${total}">`
+    // audit-results: allow (the built page's copy of what <marin-results> draws, so it shows before any script)
+    + `<p class="results-updated">Last updated: <time datetime="${built.toISOString()}">${formatTime(built).text}</time></p>`
+    + `<p class="results-line" tabindex="-1">Showing ${items.length.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} ${total === 1 ? "result" : "results"}. Loading the rest…</p>`
+    + "</marin-results>";
   return html
-    .replace(UPDATED, () => `<!-- first-updated:start -->${updated}<!-- first-updated:end -->`)
-    .replace(CARDS, () => `<!-- first-cards:start -->${items.map(renderCard).join("")}<!-- first-cards:end -->`)
-    .replace(NOTE, () => `<!-- first-note:start -->${note}<!-- first-note:end -->`);
+    .replace(RESULTS, () => `<!-- first-results:start -->${results}<!-- first-results:end -->`)
+    .replace(CARDS, () => `<!-- first-cards:start -->${items.map(renderCard).join("")}<!-- first-cards:end -->`);
 }
 
 module.exports = { injectFirstCards, FIRST_CARDS, DEFAULT_WINDOW_MS };

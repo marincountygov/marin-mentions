@@ -10,7 +10,7 @@ const item = (n, over = {}) => ({
   url: `https://example.com/${n}`, sourceUrl: "https://example.com/", publishedAt: "2026-11-03T18:05:00.000Z", matchedMonitors: ["fire"], ...over,
 });
 const output = (items) => ({ generatedAt: "2026-11-04T00:00:00.000Z", monitors: [{ id: "fire", name: "Fire" }], items });
-const PAGE = '<p id="active-filters"><!-- first-note:start --><!-- first-note:end --></p><ul><!-- first-cards:start --><!-- first-cards:end --></ul>';
+const PAGE = '<!-- first-results:start --><marin-results id="results-line" for="#media-feed"><p class="results-line">Loading</p></marin-results><!-- first-results:end --><ul><!-- first-cards:start --><!-- first-cards:end --></ul>';
 
 test("puts the newest News and Video into the page, in order, and leaves Social out of the default list", () => {
   const html = injectFirstCards(PAGE, output([item(1), item(2, { sourceType: "social" }), item(3, { sourceType: "video" }), item(4)]), 2);
@@ -19,15 +19,17 @@ test("puts the newest News and Video into the page, in order, and leaves Social 
   assert.ok(!html.includes("Story 2") && !html.includes("Story 4"));
 });
 
-test("says how many mentions are loading, with the count of what the default list holds", () => {
+test("the results line says how many are loading, with the count of what the default list holds", () => {
   const html = injectFirstCards(PAGE, output([item(1), item(2), item(3, { sourceType: "social" })]), 1);
-  assert.ok(html.includes("Showing the newest 1 mentions. Loading all 2…"), html);
+  assert.ok(html.includes('shown="1" total="2"'), html);
+  assert.ok(html.includes("Showing 1 of 2 results. Loading the rest…"), html);
 });
 
-test("says when the list was built, in Pacific time, in place of the loading words", () => {
-  const html = injectFirstCards('<p><!-- first-updated:start -->Loading<!-- first-updated:end --></p>' + PAGE, output([item(1)]));
-  assert.ok(html.includes('Last updated: <time datetime="2026-11-04T00:00:00.000Z">Nov 3, 4:00 PM</time> (refreshes ~15 minutes)'), html);
-  assert.ok(!html.includes("Loading<"));
+test("the results line says when the list was built, in Pacific time, in place of the loading words", () => {
+  const html = injectFirstCards(PAGE, output([item(1)]));
+  assert.ok(html.includes('updated="2026-11-04T00:00:00.000Z"'), html);
+  assert.ok(html.includes('<p class="results-updated">Last updated: <time datetime="2026-11-04T00:00:00.000Z">Nov 3, 4:00 PM</time></p>'), html);
+  assert.ok(!html.includes(">Loading<") && !html.includes("refreshes"));
 });
 
 test("a card carries what the page's own card does: the clip box, the title link, the source, the buttons and the Release menu, and no subject buttons", () => {
@@ -70,7 +72,7 @@ test("running it again replaces the cards instead of adding to them, and the def
 test("only mentions from the past 24 hours, the page's default time range, go into the page", () => {
   const html = injectFirstCards(PAGE, output([item(1), item(2, { publishedAt: "2026-11-02T18:05:00.000Z" })]));
   assert.ok(html.includes("Story 1") && !html.includes("Story 2"));
-  assert.ok(html.includes("Loading all 1…"), html);
+  assert.ok(html.includes("Showing 1 of 1 result."), html);
 });
 
 test("the card has no type badge at the top", () => {

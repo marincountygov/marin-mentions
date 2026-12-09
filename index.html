@@ -13,7 +13,6 @@
     <link rel="stylesheet" href="vendor/marinos/marinos.css">
     <link rel="stylesheet" href="assets/app.css">
     <script src="vendor/marinos/marinos.js" defer></script>
-    <script src="assets/results-line.js" defer></script>
     <script src="assets/card.js" defer></script>
     <script src="assets/app.js" defer></script>
   </head>
@@ -47,10 +46,7 @@
               <a class="tab-button" href="?view=stats#latest" data-view="stats">Stats</a>
             </nav>
 
-            <div class="mm-results-summary">
-              <p class="app-help-text" id="last-updated"><!-- first-updated:start -->Loading Marin Mentions&hellip;<!-- first-updated:end --></p>
-              <p class="app-help-text" id="active-filters" data-filter-results><!-- first-note:start --><!-- first-note:end --></p>
-            </div>
+            <!-- first-results:start --><marin-results id="results-line" for="#media-feed"><p class="results-line" tabindex="-1">Loading Marin Mentions&hellip;</p></marin-results><!-- first-results:end -->
 
             <div class="action-toolbar" id="results-toolbar">
               <marin-sort id="list-sort" for="#media-feed" choices="newest oldest"></marin-sort>
