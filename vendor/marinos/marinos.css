@@ -309,16 +309,14 @@ h6,
 /* Link context (app-shell.js marinLinkContext): the icon that says what a link does sits beside a word and never
    wraps onto a line alone. It uses the link's own color, so it follows hover, dark mode and forced colors. */
 .link-context-nowrap {
-  white-space: nowrap;
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere; /* one long word (a file name, an email address) wraps on a line too short for it */
+  text-decoration: inherit;
 }
 
-/* An email address is one long word: on a narrow screen it has to wrap, even though the icon is glued to it. */
 a[href^="mailto:"] {
   overflow-wrap: anywhere;
-}
-
-a[href^="mailto:"] .link-context-nowrap {
-  white-space: normal;
 }
 
 .link-context-icon {
@@ -789,14 +787,6 @@ a.app-title-row {
   overflow-wrap: anywhere;
 }
 
-/* The last word of a name and its icon stay together on a line, and wrap when that line is too short for them. */
-.app-card__title .link-context-nowrap {
-  display: inline-block;
-  max-width: 100%;
-  text-decoration: inherit;
-  white-space: normal;
-}
-
 .app-card__body > marin-actions[context="card"] {
   margin-top: auto;
   padding-top: 0.75rem;
@@ -820,6 +810,16 @@ a.app-title-row {
   width: 1.5rem;
   height: 1.5rem;
   margin: 0;
+}
+
+/* A logo, all of it: never cropped or stretched. */
+.app-card__image {
+  align-self: flex-start;
+  width: 100%;
+  height: 6rem;
+  margin-bottom: 0.75rem;
+  object-fit: contain;
+  object-position: left center;
 }
 
 .app-card__head {
@@ -1006,7 +1006,7 @@ a.app-title-row {
   font-size: 0.875rem;
   font-weight: 700;
   line-height: 1.2;
-  white-space: nowrap;
+  overflow-wrap: anywhere; /* a long badge wraps rather than leave a narrow screen */
   /* A plain <span> never had a decoration to begin with — this only
      matters for the status badges that are now a real <a> (linking to
      MarinOS's #status page), so clicking one doesn't pick up the browser's
@@ -1874,6 +1874,7 @@ marin-search {
 .docs-content,
 .content {
   min-width: 0;
+  overflow-wrap: break-word;
 }
 
 /* The page's content is a bordered box with no shadow, the same as a Marin
@@ -1979,7 +1980,9 @@ marin-search {
 
 .docs-details dd,
 .details dd {
+  min-width: 0;
   margin: 0;
+  overflow-wrap: anywhere; /* an id or an address is one long word */
 }
 
 .page {
@@ -2241,7 +2244,7 @@ marin-search {
   }
 
   .docs-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .docs-toc {
@@ -2714,7 +2717,7 @@ marin-search {
   stroke-linejoin: round;
 }
 
-/* Marin App Shell 3.2.0: component integration only.
+/* Marin App Shell 3.3.0: component integration only.
    General visual rules come from the locked, unmodified Marin UI input. */
 marin-os-banner,
 marin-app-header,

@@ -32,6 +32,12 @@
     return markup && SHAPES.test(markup) ? markup : "";
   };
 
+  // A drawing that is not on Lucide's 24 by 24 grid (an app's own icon) says so.
+  const viewBoxOf = (record) => {
+    const box = record.icon && record.icon.viewBox;
+    return /^0 0 \d+ \d+$/.test(box || "") ? box : "0 0 24 24";
+  };
+
   /** The HTML of one card. `options`: tag ("li"), level (3, the heading level of the name), icon (false), compare (false),
    * actions (true; a home page's cards have none). */
   function marinCard(record, options = {}) {
@@ -40,7 +46,10 @@
     const name = esc(record.name);
     const parts = [];
     const shapes = icon ? shapesOf(record) : "";
-    if (shapes) parts.push(`<span class="app-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24">${shapes}</svg></span>`);
+    if (shapes) parts.push(`<span class="app-card__icon" aria-hidden="true"><svg viewBox="${viewBoxOf(record)}">${shapes}</svg></span>`);
+    // A logo. It says nothing the name does not, so it has no words of its own.
+    const image = address(record.image);
+    if (image) parts.push(`<img class="app-card__image" src="${esc(image)}" alt="" loading="lazy">`);
     const status = record.status && record.status.label
       ? `<span class="app-status"${record.status.kind ? ` data-status="${esc(record.status.kind)}"` : ""}>${esc(record.status.label)}</span>` : "";
     parts.push(`<div class="app-card__head"><h${level} class="app-card__title">${href ? `<a href="${esc(href)}">${name}</a>` : name}</h${level}>${status}</div>`);

@@ -115,7 +115,6 @@
     "icon": {
       "type": "object",
       "required": [
-        "lucide",
         "markup"
       ],
       "additionalProperties": false,
@@ -128,10 +127,20 @@
         "markup": {
           "type": "string",
           "pattern": "^<(path|circle|rect|line|polyline|polygon|ellipse)\\b",
-          "description": "the inside of the Lucide SVG (its path, circle, rect and other shapes), drawn in a 24 by 24 viewBox"
+          "description": "the inside of the Lucide SVG (its path, circle, rect and other shapes), drawn in viewBox"
+        },
+        "viewBox": {
+          "type": "string",
+          "pattern": "^0 0 [0-9]+ [0-9]+$",
+          "description": "the grid the shapes are drawn on, when it is not Lucide's 24 by 24"
         }
       },
       "description": "An icon of the thing's own (an app, a course), in place of its kind's."
+    },
+    "image": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The address of the thing's logo (a brand), above its name. Not a photo or a decoration."
     },
     "file": {
       "type": "string",
