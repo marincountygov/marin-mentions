@@ -2,6 +2,7 @@ schema: 1
 
 project:
   name: Marin Mentions
+  description: Watch news and social posts about Marin County
   repo: marin-mentions
   type: app
   owner: TBD
@@ -9,7 +10,7 @@ project:
   status: beta
 
 platform:
-  shell: 3.6.0
+  shell: 3.7.0
 
 deployment:
   target: github-pages

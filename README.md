@@ -1,5 +1,7 @@
 # Marin Mentions
 
+Watch news and social posts about Marin County
+
 A live, stateless media-monitoring console for the San Francisco Bay Area, prioritizing Marin County. It combines direct publisher RSS, Google News RSS, YouTube, and Bluesky into one feed, matched against configurable keyword/phrase monitors — no database, no email/alerting infrastructure, no persistent archive.
 
 - **Purpose:** Track Bay Area news/video/social mentions of configured monitors (e.g. "Marin County," "Marin Civic Center") as a live console, not an archive.
