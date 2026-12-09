@@ -158,7 +158,10 @@ def run(base, context, page, problems):
 
     # Copy puts HTML and plain text on the clipboard, with the shell's message under the buttons.
     group = "#reports-root marin-actions"
+    items = page.eval_on_selector_all(f"{group} [data-marin-action=copy] + .menu-panel button", "els => els.map(e => e.textContent)")
+    require(items == ["Text", "HTML", "Markdown"], f"Copy lists Text, HTML, Markdown: {items}")
     page.click(f"{group} [data-marin-action=copy]")
+    page.click(f"{group} [data-marin-action=copy] + .menu-panel button[data-format=text]")
     page.locator(f"{group} .action-status").filter(has_text="Copied").wait_for()
     clip = page.evaluate("""async () => { const items = await navigator.clipboard.read(); const out = {};
         for (const item of items) for (const type of item.types) out[type] = await (await item.getType(type)).text(); return out; }""")

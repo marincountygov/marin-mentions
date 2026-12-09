@@ -810,15 +810,16 @@
     return (ui.report.title || 'report').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() + '-' + ui.report.period.end;
   }
 
-  // Copy (rich text for Word, with plain text) and Download (a web page, or the report file to open later) are the
-  // shell's buttons; the shell says what happened.
+  // Copy (Text: rich text for Word, with plain text; HTML; Markdown) and Download (a web page, or the report file to open
+  // later) are the shell's buttons; the shell says what happened.
   function reportActions() {
     const r = ui.report;
     return window.marinActions(h('div', {}), {
-      context: 'section', actions: ['copy', 'download'], copy: ['text'], download: ['page', 'report'], item: 'the report',
+      context: 'section', actions: ['copy', 'download'], download: ['page', 'report'], item: 'the report',
       formats: {
         text: () => Render.toPlainText(r, {}),
         html: () => Render.renderReport(r, {}),
+        markdown: () => window.marinContentFormats(new DOMParser().parseFromString(Render.renderReport(r, {}), 'text/html').body).markdown,
         page: { label: 'HTML', as: 'html', fileName: fileName(), make: () => Render.standaloneHtml(r) },
         report: { label: 'Report file (JSON)', as: 'json', fileName: fileName(), make: () => Core.toJson(r) },
       },

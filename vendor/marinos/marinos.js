@@ -6,7 +6,7 @@
     return;
   }
 
-  const SHELL_VERSION = "3.4.0";
+  const SHELL_VERSION = "3.5.0";
   const MARIN_UI_VERSION = "2.3.0";
   const MARINOS_URL = "https://marincountygov.github.io/marin-os/";
   const MARINOS_STATUS_URL = `${MARINOS_URL}#status`;
@@ -2503,7 +2503,7 @@
   // of ordinary headings, paragraphs, lists, tables and links, marinContentFormats(root) reads them from the page. The
   // output is clean (no classes, styles or scripts), so it pastes into a CMS or Word without the page's look. A page whose
   // content is data (a note, a report) builds its own three strings and gives them to <marin-actions> as `formats`.
-  const FORMAT_SKIP = "marin-actions, .doc-updated, .heading-anchor, script, style, nav, [data-no-copy]";
+  const FORMAT_SKIP = "marin-actions, .doc-updated, .heading-anchor, script, style, nav, [hidden], [data-no-copy]";
 
   /** { text, html, markdown } of `root`. `extraSkip` is a selector for parts to leave out (the shell already leaves out
    * <marin-actions>, .doc-updated, .heading-anchor, nav, script, style and [data-no-copy]). */
@@ -2700,16 +2700,18 @@
   // "Action buttons" in docs/components.md. A page has one page group (a search home page has none): the shell adds one when the app has none.
   const ACTION_ORDER = Object.freeze(["compare", "copy", "download", "share", "bookmark", "print", "rss", "expand"]);
   const ACTION_CONTEXTS = Object.freeze({
-    page: { actions: ACTION_ORDER, label: "Page actions", copy: ["text", "html", "markdown"], download: ["text", "html", "markdown"] },
-    results: { actions: ["copy", "download", "share", "bookmark", "rss", "expand"], label: "List actions", copy: ["text", "html", "markdown"], download: ["csv", "json"] },
+    // Copy: Text, HTML and Markdown for words, and JSON last for data. Download: Text, HTML and Markdown for words, and CSV and
+    // JSON for data. A page of words with one table or chart offers its CSV and JSON too.
+    page: { actions: ACTION_ORDER, label: "Page actions", copy: ["text", "html", "markdown"], download: ["text", "html", "markdown", "csv", "json"] },
+    results: { actions: ["copy", "download", "share", "bookmark", "rss", "expand"], label: "List actions", copy: ["text", "html", "markdown", "json"], download: ["csv", "json"] },
     card: { actions: ["copy", "download", "share"], label: "Actions", copy: ["text", "html", "markdown"], download: [] },
-    table: { actions: ["copy", "download", "expand"], label: "Table actions", copy: ["tsv", "html", "markdown"], download: ["csv", "json"] },
-    chart: { actions: ["copy", "download", "expand"], label: "Chart actions", copy: ["image", "text"], download: ["png", "svg", "csv"] },
+    table: { actions: ["copy", "download", "expand"], label: "Table actions", copy: ["tsv", "html", "markdown", "json"], download: ["csv", "json"] },
+    chart: { actions: ["copy", "download", "expand"], label: "Chart actions", copy: ["image", "text", "markdown", "json"], download: ["png", "svg", "csv", "json"] },
     image: { actions: ["copy", "download", "expand"], label: "Image actions", copy: ["image"], download: ["original"] },
     presentation: { actions: ["copy", "download", "print", "expand"], label: "Presentation actions", copy: ["text", "markdown"], download: ["html"] },
-    map: { actions: ["copy", "download", "expand"], label: "Map actions", copy: ["text"], download: ["csv", "geojson"] },
+    map: { actions: ["copy", "download", "expand"], label: "Map actions", copy: ["text", "markdown", "json"], download: ["csv", "geojson"] },
     section: { actions: ["copy", "share"], label: "Section actions", copy: ["text", "html", "markdown"], download: [] },
-    event: { actions: ["copy", "download"], label: "Event actions", copy: ["text"], download: ["ics"] },
+    event: { actions: ["copy", "download"], label: "Event actions", copy: ["text", "markdown"], download: ["ics"] },
   });
   const ACTION_FORMATS = Object.freeze({
     text: { label: "Text", ext: "txt" }, html: { label: "HTML", ext: "html" }, markdown: { label: "Markdown", ext: "md" },
@@ -2861,6 +2863,37 @@
   function tableRows(table) {
     return [...table.rows].map((row) => [...row.cells].map((cell) => cell.innerText.replace(/\s+/g, " ").trim()));
   }
+  // A Chart.js chart's data as rows: a header (the axis, then each series), then one row for each label.
+  function chartOf(root) {
+    const canvas = canvasOf(root);
+    const chart = canvas && window.Chart?.getChart?.(canvas);
+    return chart?.data?.datasets?.length ? chart : null;
+  }
+  function chartRows(chart) {
+    const { labels = [], datasets } = chart.data;
+    const value = (point) => (point && typeof point === "object" ? point.y ?? point.r ?? point.value ?? "" : point ?? "");
+    const axis = chart.options?.scales?.x?.title?.text || chart.options?.scales?.y?.title?.text || "Label";
+    const count = Math.max(labels.length, ...datasets.map((set) => set.data?.length || 0));
+    return [
+      [axis, ...datasets.map((set, i) => set.label || (datasets.length > 1 ? `Series ${i + 1}` : "Value"))],
+      ...Array.from({ length: count }, (_, i) => [String(labels[i] ?? i + 1), ...datasets.map((set) => String(value(set.data?.[i])))]),
+    ];
+  }
+  // The rows Text (tab-separated), CSV and JSON are made from: the table in `root`, else its chart's data.
+  // A chart group offers them as soon as its canvas is there; pressed before the chart is drawn, it says so.
+  function dataRowsOf(root) {
+    const table = tableOf(root);
+    if (table) return tableRows(table);
+    const chart = chartOf(root);
+    if (chart) return chartRows(chart);
+    throw Object.assign(new Error("No table or chart data."), { marinMessage: "The chart is not drawn yet. Try again in a moment." });
+  }
+  const hasData = (root, context) => Boolean(tableOf(root) || chartOf(root) || (context === "chart" && canvasOf(root)));
+  const markdownCell = (value) => String(value).replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
+  function rowsToMarkdown(rows) {
+    const [head, ...body] = rows;
+    return [`| ${head.map(markdownCell).join(" | ")} |`, `| ${head.map(() => "---").join(" | ")} |`, ...body.map((row) => `| ${row.map(markdownCell).join(" | ")} |`)].join("\n");
+  }
   const csvCell = (value) => (/[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value);
   function canvasOf(root) {
     return root ? (root.matches("canvas") ? root : root.querySelector("canvas")) : null;
@@ -2869,7 +2902,10 @@
     return root ? (root.matches("img") ? root : root.querySelector("img")) : null;
   }
   function svgOf(root) {
-    return root ? (root.matches("svg") ? root : root.querySelector(":scope svg:not(.link-context-icon):not([data-shell-icon])")) : null;
+    // Never an icon: not the action buttons' own, a link's or the shell's.
+    if (!root) return null;
+    if (root.matches("svg")) return root;
+    return [...root.querySelectorAll("svg:not(.link-context-icon):not([data-shell-icon])")].find((svg) => !svg.closest("marin-actions, button, a")) || null;
   }
   function pngOf(root) {
     const canvas = canvasOf(root);
@@ -2889,13 +2925,21 @@
   const BUILT_IN_FORMATS = Object.freeze({
     text: { has: (root) => Boolean(root), make: (root, skip) => contentFormats(root, skip).text },
     html: { has: (root) => Boolean(root), make: (root, skip) => contentFormats(root, skip).html },
-    markdown: { has: (root) => Boolean(root), make: (root, skip) => contentFormats(root, skip).markdown },
-    tsv: { has: (root) => Boolean(tableOf(root)), make: (root) => tableRows(tableOf(root)).map((row) => row.join("\t")).join("\n") },
-    csv: { has: (root) => Boolean(tableOf(root)), make: (root) => tableRows(tableOf(root)).map((row) => row.map(csvCell).join(",")).join("\r\n") },
+    // A chart's Markdown is its words, then its data as a table.
+    markdown: {
+      has: (root) => Boolean(root),
+      make: (root, skip) => {
+        const words = contentFormats(root, skip).markdown;
+        const chart = !tableOf(root) && chartOf(root);
+        return chart ? [words.trim(), rowsToMarkdown(chartRows(chart))].filter(Boolean).join("\n\n") : words;
+      },
+    },
+    tsv: { has: hasData, make: (root) => dataRowsOf(root).map((row) => row.join("\t")).join("\n") },
+    csv: { has: hasData, make: (root) => dataRowsOf(root).map((row) => row.map(csvCell).join(",")).join("\r\n") },
     json: {
-      has: (root) => Boolean(tableOf(root)),
+      has: hasData,
       make: (root) => {
-        const [head = [], ...rows] = tableRows(tableOf(root));
+        const [head = [], ...rows] = dataRowsOf(root);
         return JSON.stringify(rows.map((row) => Object.fromEntries(head.map((name, i) => [name || `Column ${i + 1}`, row[i] ?? ""]))), null, 2);
       },
     },
@@ -3003,7 +3047,10 @@
         extras.forEach((format) => { if (!list.includes(format)) list.push(format); });
       }
       const root = this.target;
-      return list.filter((format) => format in this.formats || BUILT_IN_FORMATS[format]?.has(root));
+      // A page's own CSV and JSON are for a page with one table or chart: with more, they would hold only the first.
+      const several = this.context === "page" && root && root.querySelectorAll("table, canvas").length > 1;
+      return list.filter((format) => format in this.formats
+        || (BUILT_IN_FORMATS[format]?.has(root, this.context) && !(several && ["csv", "json"].includes(format))));
     }
 
     /** An app's own format can be described: { label, as, fileName, make }. `label` is its words in the menu ("CSV, Programs"),
@@ -5093,7 +5140,8 @@
         // Each card's Copy carries the app's name, the date and a link back to the app, so a pasted update says what it is about.
         list.querySelectorAll(":scope > article.app-card").forEach((card, index) => {
           const { title, url, text, html } = copies[index];
-          marinActions(card, { context: "card", item: title, url, copy: ["text", "html"], formats: { text, html } });
+          const markdown = () => contentFormats(new DOMParser().parseFromString(html, "text/html").body).markdown;
+          marinActions(card, { context: "card", item: title, url, formats: { text, html, markdown } });
         });
       } catch (error) {
         console.error(error);
