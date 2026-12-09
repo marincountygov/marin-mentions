@@ -6,8 +6,8 @@
     return;
   }
 
-  const SHELL_VERSION = "3.2.0";
-  const MARIN_UI_VERSION = "2.1.3";
+  const SHELL_VERSION = "3.3.0";
+  const MARIN_UI_VERSION = "2.2.0";
   const MARINOS_URL = "https://marincountygov.github.io/marin-os/";
   const MARINOS_STATUS_URL = `${MARINOS_URL}#status`;
   const CATALOG_URL = `${MARINOS_URL}catalog.json`;
@@ -1166,6 +1166,8 @@
   documentHeadings.forEach((heading) => {
     // A heading nobody sees (one there to keep the levels in order) gets no link: it would be a tab stop with nothing to show.
     if (heading.classList.contains("visually-hidden")) return;
+    // A card's name is its only link.
+    if (heading.closest("[data-card]")) return;
     if (heading.querySelector(".heading-anchor")) return;
     const targetId = headingTargetId(heading);
 
@@ -3851,6 +3853,12 @@
     return markup && SHAPES.test(markup) ? markup : "";
   };
 
+  // A drawing that is not on Lucide's 24 by 24 grid (an app's own icon) says so.
+  const viewBoxOf = (record) => {
+    const box = record.icon && record.icon.viewBox;
+    return /^0 0 \d+ \d+$/.test(box || "") ? box : "0 0 24 24";
+  };
+
   /** The HTML of one card. `options`: tag ("li"), level (3, the heading level of the name), icon (false), compare (false),
    * actions (true; a home page's cards have none). */
   function marinCard(record, options = {}) {
@@ -3859,7 +3867,10 @@
     const name = esc(record.name);
     const parts = [];
     const shapes = icon ? shapesOf(record) : "";
-    if (shapes) parts.push(`<span class="app-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24">${shapes}</svg></span>`);
+    if (shapes) parts.push(`<span class="app-card__icon" aria-hidden="true"><svg viewBox="${viewBoxOf(record)}">${shapes}</svg></span>`);
+    // A logo. It says nothing the name does not, so it has no words of its own.
+    const image = address(record.image);
+    if (image) parts.push(`<img class="app-card__image" src="${esc(image)}" alt="" loading="lazy">`);
     const status = record.status && record.status.label
       ? `<span class="app-status"${record.status.kind ? ` data-status="${esc(record.status.kind)}"` : ""}>${esc(record.status.label)}</span>` : "";
     parts.push(`<div class="app-card__head"><h${level} class="app-card__title">${href ? `<a href="${esc(href)}">${name}</a>` : name}</h${level}>${status}</div>`);
@@ -4150,6 +4161,48 @@
     };
   }
   window.marinRecordPage = marinRecordPage;
+
+  // ---- Back to the card that was opened --------------------------------------------------------------------------------------
+  // For a card whose page is a file of its own, or that the app draws itself. marinRecordPage does its own. A browser that kept
+  // the page as it was left (the back/forward cache) has focus where it was already.
+  (() => {
+    const CARD_LINKS = "[data-card] .app-card__title a[href]";
+    const cardLink = (kept) => {
+      const links = [...document.querySelectorAll(CARD_LINKS)].filter((link) => link.getAttribute("href") === kept.href && link.checkVisibility?.() !== false);
+      return links.find((link) => link.closest("[data-tab-section]")?.id === kept.tab) || links[0];
+    };
+
+    window.addEventListener("click", (event) => {
+      const link = event.target.closest?.(CARD_LINKS);
+      if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || (link.target && link.target !== "_self")) return;
+      const tab = link.closest("[data-tab-section]")?.id || "";
+      history.replaceState({ ...history.state, marinCard: { href: link.getAttribute("href"), tab, y: window.scrollY } }, "");
+    }, true);
+
+    // The list may still be loading, so this waits a few seconds for the card, and stops once the reader does something.
+    function returnTo(kept) {
+      let tries = 0;
+      const stop = new AbortController();
+      const timer = setInterval(() => {
+        const link = cardLink(kept);
+        if (link) {
+          window.scrollTo(0, kept.y);
+          link.focus({ preventScroll: true });
+          const box = link.getBoundingClientRect();
+          if (box.bottom < 0 || box.top > innerHeight) link.scrollIntoView({ block: "center" });
+        }
+        if (link || ++tries > 50) stop.abort();
+      }, 100);
+      stop.signal.addEventListener("abort", () => clearInterval(timer));
+      ["keydown", "pointerdown", "wheel", "popstate"].forEach((type) => window.addEventListener(type, () => stop.abort(), { signal: stop.signal, capture: true }));
+    }
+
+    const opened = history.state?.marinCard;
+    if (opened && performance.getEntriesByType("navigation")[0]?.type === "back_forward") returnTo(opened);
+    window.addEventListener("popstate", (event) => {
+      if (event.state?.marinCard && !event.state.marinRecord) returnTo(event.state.marinCard);
+    });
+  })();
 
   // ---- Search results that show where the words are -----------------------------------------------------------------
   // A search of document text shows a line of the text under each result with the matched words marked (marinSearchSnippet),
@@ -5168,7 +5221,7 @@
         }).filter(Boolean).join(" — ");
         const status = list.dataset.cardStatus ? field(record, list.dataset.cardStatus) : "";
         return {
-          id: String(index), name: field(record, list.dataset.title), href: isWebAddress(address) ? address : "", detail,
+          id: (list.dataset.unique && field(record, list.dataset.unique)) || address || String(index), name: field(record, list.dataset.title), href: isWebAddress(address) ? address : "", detail,
           text: list.dataset.text ? field(record, list.dataset.text) : "",
           status: status ? { label: status.charAt(0).toUpperCase() + status.slice(1) } : null,
         };
