@@ -14,7 +14,7 @@ const PAGE = '<p id="active-filters"><!-- first-note:start --><!-- first-note:en
 
 test("puts the newest News and Video into the page, in order, and leaves Social out of the default list", () => {
   const html = injectFirstCards(PAGE, output([item(1), item(2, { sourceType: "social" }), item(3, { sourceType: "video" }), item(4)]), 2);
-  assert.equal((html.match(/<li class="app-card mm-card/g) || []).length, 2);
+  assert.equal((html.match(/<li class="app-card" data-card/g) || []).length, 2);
   assert.ok(html.indexOf("Story 1") < html.indexOf("Story 3"));
   assert.ok(!html.includes("Story 2") && !html.includes("Story 4"));
 });
@@ -30,11 +30,12 @@ test("says when the list was built, in Pacific time, in place of the loading wor
   assert.ok(!html.includes("Loading<"));
 });
 
-test("a card carries what the page's own card does: the clip box, the title link, the monitor button and the copy buttons", () => {
+test("a card carries what the page's own card does: the clip box, the title link, the source, the buttons and the Release menu, and no subject buttons", () => {
   const html = injectFirstCards(PAGE, output([item(1)]));
-  for (const part of ['data-clip-id="i1"', '<h3 class="mm-card__title"><a href="https://example.com/1"', 'data-filter-monitor="fire"', ">Fire</button>", 'data-copy-item="i1"', 'class="mm-card__release" hidden']) {
+  for (const part of ['data-card-select="i1"', 'aria-label="Clip: Story 1"', '<h3 class="app-card__title"><a href="https://example.com/1"', "</time> — Marin IJ</p>", 'actions="copy share"', 'class="app-card__choice" hidden']) {
     assert.ok(html.includes(part), `missing ${part}`);
   }
+  assert.ok(!html.includes(">Fire<"));
 });
 
 test("the time is Pacific time, whatever zone the build runs in", () => {
@@ -49,9 +50,9 @@ test("a card has no photo and no site icon", () => {
 
 test("text that only repeats the headline is left out", () => {
   const card = (over) => injectFirstCards(PAGE, output([item(1, { title: "Road reopens", ...over })]));
-  assert.ok(!card({ text: "Road reopens!" }).includes("mm-card__text"));
-  assert.ok(!card({ text: "Road reopens Patch", sourceMethod: "google-news" }).includes("mm-card__text"));
-  assert.ok(card({ text: "Road reopens after a week of repairs." }).includes("mm-card__text"));
+  assert.ok(!card({ text: "Road reopens!" }).includes("app-card__text"));
+  assert.ok(!card({ text: "Road reopens Patch", sourceMethod: "google-news" }).includes("app-card__text"));
+  assert.ok(card({ text: "Road reopens after a week of repairs." }).includes("app-card__text"));
 });
 
 test("text from a feed is escaped", () => {
@@ -74,7 +75,7 @@ test("only mentions from the past 24 hours, the page's default time range, go in
 
 test("the card has no type badge at the top", () => {
   const html = injectFirstCards(PAGE, output([item(1)]));
-  assert.ok(!html.includes("app-badge") && !html.includes("mm-card__meta"));
+  assert.ok(!html.includes("app-badge"));
 });
 
 test("a page without the markers is an error, not a silent skip", () => {

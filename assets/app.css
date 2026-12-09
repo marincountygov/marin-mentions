@@ -23,7 +23,6 @@
 }
 
 /* Checkboxes are 24 px square (WCAG 2.5.8 target size), larger than Pico's default of about 18 px. */
-.mm-card__select input[type="checkbox"],
 .mm-select-all input[type="checkbox"] {
   width: 1.5rem;
   height: 1.5rem;
@@ -130,19 +129,7 @@
   }
 }
 
-.mm-card__source {
-  font-weight: 400;
-}
-
-/* Match the card title's link styling (same underlying --app-accent, via
-   --pico-primary) instead of the plain --app-text color this used to
-   force onto it, so a source link actually reads as a link. */
-.mm-card__source a {
-  color: var(--app-accent);
-}
-
-.mm-term,
-.mm-term--button {
+.mm-term {
   max-width: 100%;
   overflow-wrap: anywhere;
 }
@@ -168,6 +155,8 @@
   font-weight: 700;
   color: var(--app-accent);
   text-decoration: underline;
+  white-space: normal;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
@@ -186,60 +175,6 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--app-muted) 12%, transparent);
   font-size: 0.875rem;
-}
-
-.mm-term--button {
-  /* Pico.css gives every <button> generous padding + a min-height for tap
-     targets — reset all of that so this reads identically to the plain
-     <span> pills, just clickable. */
-  all: unset;
-  display: inline-flex;
-  align-items: center;
-  box-sizing: border-box;
-  padding: 0.125rem 0.625rem;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--app-muted) 12%, transparent);
-  font-size: 0.875rem;
-  line-height: 1.4;
-  color: var(--app-text);
-  cursor: pointer;
-}
-
-.mm-term--button:hover,
-.mm-term--button:focus-visible {
-  background: color-mix(in srgb, var(--app-accent) 20%, transparent);
-  color: var(--app-accent);
-}
-
-/* Shown only once a card is clipped (see .mm-card__select) — attributes it
-   to the official County release it's reporting on. */
-.mm-card__release {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-  /* Flex items default to min-width: auto (their content's intrinsic
-     size), not 0 — without this, a <select> whose widest <option> is a
-     long release title refuses to shrink below that width, overflowing
-     .mm-card__body and causing the whole page to scroll horizontally. */
-  min-width: 0;
-}
-
-.mm-card__release label {
-  margin: 0;
-  color: var(--app-muted);
-  font-size: 0.9375rem;
-  white-space: nowrap;
-}
-
-.mm-card__release select {
-  margin: 0;
-  width: auto;
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .mm-stats-grid {
@@ -267,7 +202,7 @@
 
 .mm-stats-kpis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
   gap: 1rem;
   margin-top: 1rem;
 }
@@ -367,7 +302,7 @@
 
 .mm-rp-dates {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
   gap: 1rem;
 }
 
@@ -385,9 +320,15 @@
 
 .mm-rp-templates {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
   gap: 1rem;
   margin-bottom: 1rem;
+}
+
+/* Large text on a narrow screen: a button's words wrap. */
+.mm-reports .action-button {
+  max-width: 100%;
+  white-space: normal;
 }
 
 .mm-rp-scroll {
