@@ -29,18 +29,6 @@
   flex: none;
 }
 
-/* Last updated, then the line above the results (assets/results-line.js). */
-.mm-results-summary {
-  display: flex;
-  flex-direction: column;
-  margin: 1rem 0 0.5rem;
-}
-
-.mm-results-summary p {
-  margin: 0;
-  font-size: 0.9375rem;
-}
-
 /* The page shows before this app's script has drawn all of the toolbar's buttons. On a phone they wrap to more rows, so the toolbar
    keeps their height until then and the cards below do not move. */
 #results-toolbar:not([data-ready]) {

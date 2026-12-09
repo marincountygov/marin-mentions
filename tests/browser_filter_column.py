@@ -36,6 +36,11 @@ class Handler(SimpleHTTPRequestHandler):
         pass
 
 
+
+def results_line(page):
+    """The line above the list as it reads on screen ("24 results / Past week"), or its loading words."""
+    return page.evaluate("document.getElementById('results-line').lineText() || document.querySelector('#results-line .results-line').textContent")
+
 def require(condition, message):
     if not condition:
         raise AssertionError(message)
@@ -86,7 +91,7 @@ def run(base, page, scheme):
     page.wait_for_selector("#latest [data-view=latest][aria-current=page]")
     require("monitors=" not in page.url and "view=" not in page.url, f"Reset clears the address: {page.url}")
     require(page.locator("#monitor-facet input:checked").count() == 0 and "selected" not in page.inner_text("#monitor-facet"), "Reset clears the choices and the selected counts")
-    page.wait_for_function("/^Filters reset\\. [\\d,]+ mentions?$/.test(document.getElementById('active-filters').textContent)")  # Filters reset. is said first, out of sight
+    page.wait_for_function("() => /^Filters reset\\. [\\d,]+ results?\\.$/.test(document.querySelector('#results-line [role=status]').textContent)")  # Filters reset. is said first, out of sight
 
     # A link written before the move (choices joined with commas) still works.
     load(page, base, f"?time=all&monitors={','.join(BUSY)}")
@@ -104,10 +109,10 @@ def run(base, page, scheme):
     social = next((i["sourceId"] for i in DATA["items"] if i["sourceType"] == "social"), None)
     if social:
         load(page, base, f"?time=all&sources={social}")
-        require(not page.inner_text("#active-filters").startswith("0 "), f"A Social source shows its mentions: {page.inner_text('#active-filters')}")
+        require(not results_line(page).startswith("0 "), f"A Social source shows its mentions: {results_line(page)}")
         load(page, base)
         listed = sum(i["sourceType"] != "social" for i in DATA["items"])
-        require(page.inner_text("#active-filters").startswith(f"{listed:,} mention"), f"Social stays out of the list until chosen: {page.inner_text('#active-filters')}")
+        require(results_line(page).startswith(f"{listed:,} result"), f"Social stays out of the list until chosen: {results_line(page)}")
         page.evaluate("document.querySelectorAll('#source-facet details').forEach((d) => { d.open = true; })")
         row = page.inner_text(f"#source-facet label:has(input[value='{social}'])")
         require("0" not in row.split()[-1:] and any(ch.isdigit() for ch in row), f"A Social source shows how many it has: {row!r}")

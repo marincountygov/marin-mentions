@@ -168,7 +168,7 @@ class Layout(HTMLParser):
         index = self.starts[line - 1] + column
         classes = set(attrs.get("class", "").split())
         self.classes |= classes
-        self.count_line |= "mm-results-summary" in classes or "data-filter-results" in attrs
+        self.count_line |= tag == "marin-results" or "mm-results-summary" in classes or "data-filter-results" in attrs
         self.search_home |= tag == "marin-search" and attrs.get("mode", "home") in {"home", "page"}
         toolbar = self.stack[-1][1] if self.stack else None
         if toolbar is not None and (tag in {"select", "textarea", "p", "h2", "h3", "h4"}

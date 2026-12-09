@@ -58,8 +58,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // The two filter columns are drawn by the shell from filters.json and filters-sources.json.
     column: document.querySelector('[data-filter-column][data-filter-name="latest"]'),
     sourcesColumn: document.querySelector('[data-filter-column][data-filter-name="sources"]'),
-    lastUpdated: document.querySelector("#last-updated"),
-    activeFilters: document.querySelector("#active-filters"),
+    results: document.querySelector("#results-line"),
     feed: document.querySelector("#media-feed"),
     selectAllCheckbox: document.querySelector("#select-all-checkbox"),
     selectAllField: document.querySelector("#select-all-field"),
@@ -211,8 +210,9 @@ document.addEventListener("DOMContentLoaded", () => {
     } else if (state.reportsView) {
       window.marinActions(group, { actions: ["share", "bookmark", "print"], feed: "" });
     } else {
+      // Copy gives the picked mentions when some are picked, so the line it starts with counts those.
       window.marinActions(group, { actions: ["copy", "download", "share", "bookmark", "print", "rss"], copy: ["text", "html", "markdown"],
-        download: ["csv"], feed: state.rssHref || "", fileName: `Marin Mentions - ${filenameDate()}`, formats: LIST_FORMATS });
+        download: ["csv"], feed: state.rssHref || "", fileName: `Marin Mentions - ${filenameDate()}`, formats: LIST_FORMATS, count: () => exportItems("copy").length });
     }
   }
 
@@ -376,12 +376,8 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function renderLastUpdated() {
-    if (!state.data || !elements.lastUpdated) return;
-    const date = new Date(state.data.generatedAt);
-    elements.lastUpdated.innerHTML =
-      `Last updated: <time datetime="${date.toISOString()}">${escapeHtml(
-        date.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
-      )}</time>` + ` (refreshes ~15 minutes)`;
+    if (!state.data || !elements.results) return;
+    elements.results.setAttribute("updated", new Date(state.data.generatedAt).toISOString());
   }
 
   /** Group a list by a key function, preserving first-seen group order. */
@@ -622,18 +618,6 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
 
-  /** The choices that narrow the list beyond how the page opens, for the line above it: "32 mentions / Past week / Novato". */
-  function narrowingChoices() {
-    const { values } = window.marinResultsLine;
-    const named = (list, chosen) => values(list.filter((one) => chosen.has(one.id)).map((one) => one.name).sort((a, b) => a.localeCompare(b)));
-    return [
-      state.time !== DEFAULT_TIME && (timeLabel() || state.time),
-      named(state.data.monitors || [], state.selectedMonitors),
-      named(state.data.sources || [], state.selectedFeedSources),
-      state.search && `“${state.search}”`,
-    ];
-  }
-
   /** The filters a report is made with. Reports uses its own dates, so Time is left out. */
   function describeReportFilters() {
     const parts = [];
@@ -749,13 +733,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (elements.sort?.value === "oldest") items.reverse();
     state.lastFilteredItems = items;
 
-    if (elements.activeFilters) {
-      const line = window.marinResultsLine;
-      const node = line({ count: line.count(items.length, "mention", "mentions"), filters: narrowingChoices() });
-      // The one count on the page: the column announces it.
-      if (elements.column?.setResults) elements.column.setResults(items.length, node);
-      else elements.activeFilters.replaceChildren(node);
-    }
+    // The one count on the page: the column gives it, with the choices that narrow it, to the line above the list.
+    elements.column?.setResults?.(items.length);
 
     // A new choice of filters starts again at the first batch; clipping or refreshing keeps what is open.
     // The count, Select all, Copy and CSV work on every match, drawn or not.
@@ -802,7 +781,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     // The line above the list describes it, so it steps aside while the report builder is open. The page's buttons
     // stay (Share, Bookmark and Print there).
-    document.querySelectorAll(".mm-results-summary, #rss-feed-status").forEach((node) => {
+    document.querySelectorAll("#results-line, #rss-feed-status").forEach((node) => {
       node.hidden = state.reportsView;
     });
     loadViewLibraries();

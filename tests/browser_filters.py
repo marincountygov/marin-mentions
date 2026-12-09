@@ -18,6 +18,11 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests" / "fixtures" / "data.json"
 
+
+def results_line(page):
+    """The line above the list as it reads on screen ("24 results / Past week"), or its loading words."""
+    return page.evaluate("document.getElementById('results-line').lineText() || document.querySelector('#results-line .results-line').textContent")
+
 def fresh_fixture() -> Path:
     """The fixture with its dates moved up to now, so the default time range (past 24 hours) has mentions in it."""
     data = json.loads(FIXTURE.read_text(encoding="utf-8"))
@@ -64,7 +69,7 @@ def batches(base, page):
     page.goto(base + "?time=all")
     page.wait_for_selector("#media-feed > li")
     require(mentions(page) == 100, f"The first batch is 100: {mentions(page)}")
-    require("250 mentions" in page.inner_text("#active-filters"), "The count is of every match")
+    require("250 results" in results_line(page), "The count is of every match")
     require(page.inner_text("#more-button").strip() == "Show more (100 of 150 left)", page.inner_text("#more-button"))
     require(page.locator("#more-button svg").count() == 1, "The button keeps its icon")
     page.click("#more-button")
@@ -108,7 +113,7 @@ def first_cards(base, browser):
     page.wait_for_selector("#media-feed > li")
     first_title = page.inner_text("#media-feed > li >> nth=0 >> .app-card__title")
     require(page.locator("#media-feed > li").count() == min(100, len(news)), "The page holds the newest mentions before any data has loaded")
-    require("Loading all" in page.inner_text("#active-filters"), f"The cards say they are the newest only: {page.inner_text('#active-filters')}")
+    require("Loading the rest" in results_line(page), f"The cards say they are the newest only: {results_line(page)}")
     page.wait_for_function("() => document.querySelector('#filters .search-side').inert")
     for selector in ("#filters .search-side", "#latest .mm-tabs", "#results-toolbar", "#select-all-field"):
         require(page.eval_on_selector(selector, "e => e.inert") is True, f"{selector} is held until the full list is in")
@@ -122,14 +127,14 @@ def first_cards(base, browser):
         page.wait_for_timeout(50)
     held.pop().fulfill(status=200, content_type="application/json", body=json.dumps(data))
     page.wait_for_function("() => !document.querySelector('#filters .search-side').inert")
-    page.wait_for_function("() => !document.querySelector('#active-filters').textContent.includes('Loading all')")
+    page.wait_for_function("() => !document.querySelector('#results-line .results-line').textContent.includes('Loading the rest')")
     require(abs(page.evaluate(top) - before) <= 30, f"The cards stay where they are when the full list arrives (one line of text may wrap): {before} then {page.evaluate(top)}")
     require(page.inner_text("#media-feed > li >> nth=0 >> .app-card__title") == first_title, "The full list starts with the same story as the first cards")
     built_time = page.evaluate("() => window.firstCardsTimeBefore")
     require(page.evaluate("() => document.querySelector('#media-feed > li time').textContent") != built_time, "A kept card shows the time in the visitor's zone")
     require(page.evaluate("() => window.firstCardsBefore.every((card, i) => document.querySelectorAll('#media-feed > li')[i] === card)"),
             "The first cards stay on the page when the full list arrives, so they are not drawn a second time (a second largest paint)")
-    require("mention" in page.inner_text("#active-filters"), "The count is of every mention once the full list is in")
+    require("result" in results_line(page), "The count is of every mention once the full list is in")
     context.close()
     # A link with filters cannot use the first cards: they are gone at once, not left on screen.
     context = browser.new_context(viewport={"width": 1280, "height": 1000})
@@ -167,11 +172,11 @@ def cards_and_toolbar(base, page):
     page.wait_for_selector("#media-feed > li")
     require(page.locator("#media-feed img").count() == 0, "A card has no photo and no site icon")
     require(page.evaluate("[...document.getElementById('results-toolbar').children].map(e => e.localName).join()") == "marin-sort,marin-actions,div" and page.locator("#results-toolbar select, #results-toolbar input").count() == 0, "Only Sort, the action buttons and the settings button are in the toolbar")
-    require(page.inner_text("#active-filters").endswith(" / All available data") and page.inner_text("#active-filters").split()[1] == "mentions", page.inner_text("#active-filters"))
+    require(results_line(page).endswith(" / All available data") and results_line(page).split()[1] == "results", results_line(page))
     page.fill("#filter-search", "zzzzzz")
-    page.wait_for_function("() => document.getElementById('active-filters').textContent.startsWith('0 mentions')")
+    page.wait_for_function("() => document.querySelector('#results-line .results-line').textContent.startsWith('0 results')")
     require(page.locator("#latest .search-results button:visible", has_text="Reset").count() == 0, "Reset is only in the filter column")
-    require(page.locator("#last-updated em").count() == 0 and page.eval_on_selector("#last-updated time", "e => getComputedStyle(e).fontStyle") == "normal", "Last updated is not italic")
+    require(page.locator("#results-line em, #results-line i, #results-line strong, #results-line b").count() == 0 and page.eval_on_selector("#results-line time", "e => getComputedStyle(e).fontStyle") == "normal", "Last updated is not italic")
 
 
 def rss(base, page):
@@ -221,14 +226,14 @@ def run(base, page):
     page.fill("#filter-search", "marin")
     page.wait_for_timeout(600)
     require(page.get_attribute("#latest-filter-panel-toggle", "aria-label") == "Filter, 2 active", page.get_attribute("#latest-filter-panel-toggle", "aria-label"))
-    shown, summary, width_open = mentions(page), page.inner_text("#active-filters"), page.evaluate("document.querySelector('#filters .search-results').offsetWidth")
+    shown, summary, width_open = mentions(page), results_line(page), page.evaluate("document.querySelector('#filters .search-results').offsetWidth")
     page.focus("#latest-filter-panel-toggle")
     page.keyboard.press("Enter")
     require(not page.is_visible("#latest-filter-panel") and page.get_attribute("#latest-filter-panel-toggle", "aria-expanded") == "false", "Enter hides the filters")
     require(page.is_visible("#latest-filter-panel-toggle") and page.evaluate("document.activeElement.id") == "latest-filter-panel-toggle", "The button stays and keeps focus")
     require(page.is_visible("#latest-filter-panel-toggle [data-filter-icon=closed]") and not page.is_visible("#latest-filter-panel-toggle [data-filter-icon=open]"), "Hidden filters show the panel-left-open icon")
     require(page.evaluate("document.getElementById('latest-filter-panel-toggle').getBoundingClientRect().left") < 40, "Hidden, the button sits at the left edge")
-    require(mentions(page) == shown and page.inner_text("#active-filters") == summary, "Hiding the filters does not change what is shown")
+    require(mentions(page) == shown and results_line(page) == summary, "Hiding the filters does not change what is shown")
     require(page.evaluate("document.querySelector('#filters .search-results').offsetWidth") > width_open, "The results use the freed width")
     page.reload()
     page.wait_for_selector("#media-feed > li")
@@ -303,8 +308,16 @@ def run(base, page):
         page.wait_for_function(f"() => /Copied/.test({status}?.textContent || '')")
         copied = page.evaluate("navigator.clipboard.readText()")
         require(marker in copied, f"Copy as {choice} puts {choice} on the clipboard: {copied[:200]}")
+        line = page.evaluate("document.getElementById('results-line').lineText()")
+        require(line in copied.split("\n")[0], f"Copy as {choice} starts with the results line ({line}): {copied[:120]}")
     # A story checked and matched to a release: the two orders differ, in every format.
     page.check("#media-feed [data-card-select] >> nth=0")
+    # With one story picked, Copy's line counts the one it copies.
+    page.evaluate(f"{status}.textContent = ''")
+    page.click("#list-actions [data-marin-action=copy]")
+    page.click("#list-actions [data-marin-action=copy] + .menu-panel button[data-format=markdown]")
+    page.wait_for_function(f"() => /Copied/.test({status}?.textContent || '')")
+    require(page.evaluate("navigator.clipboard.readText()").startswith("1 result"), "Copy of one picked story says 1 result")
     choices = page.locator("#media-feed .app-card__choice select >> nth=0")
     if choices.locator("option").count() > 1:
         choices.select_option(index=1)
