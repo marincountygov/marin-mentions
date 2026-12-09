@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "name": "Marin App Shell",
-  "shellVersion": "2.25.0",
-  "marinUiVersion": "1.57.0",
+  "shellVersion": "3.2.0",
+  "marinUiVersion": "2.1.3",
   "installPath": "vendor/marinos",
   "fontPathContract": [
     "../fonts/Jost-wght.ttf",
@@ -308,6 +308,11 @@
       "bytes": 260,
       "sha256": "6e735f31960b19f3ae9d0251134ae20931dc8de4e463f927cf6c96b9bf8b82cd"
     },
+    "vendor/icons/lucide/scale.svg": {
+      "source": "icons/lucide/scale.svg",
+      "bytes": 332,
+      "sha256": "8e04873488ee6e2bf9ce0a8a5d4b72cca3d715c29fda4569bce2eaa60498c153"
+    },
     "vendor/icons/lucide/search.svg": {
       "source": "icons/lucide/search.svg",
       "bytes": 224,
@@ -371,24 +376,24 @@
   },
   "files": {
     "README.md": {
-      "bytes": 1607,
-      "sha256": "e1c3a3d8da75cc0cfe62199bfcc68167839c7a5cf0b853743204a336ced3463e"
+      "bytes": 1604,
+      "sha256": "8d9f58a657d286563be564c27f7e3442b404629c2999d38d1ff5ea7b5fb43104"
     },
     "audit-a11y.py": {
       "bytes": 7103,
       "sha256": "08ae4b3caf0ddd3b7476909573516cde48376ce36ad201fbb835ad4282b104b8"
     },
     "audit-actions.py": {
-      "bytes": 16362,
-      "sha256": "2725a4ed37c88579e47bed1d93385be9d433238cf3a2b02063b0d56727827ea6"
+      "bytes": 16454,
+      "sha256": "2b82a9c3f41b8856c37cbce0daa3f2e37a367bf7b5ba116923a20b3f82c192ba"
     },
     "audit-buttons.py": {
       "bytes": 5813,
       "sha256": "e08af12e7430e7029875e3f678c3f22844afa98e8341f45a421e421194c323ad"
     },
     "audit-cards.py": {
-      "bytes": 4733,
-      "sha256": "e7a6dfc414e77a764c92e8562d3114f6e2876841841b955b103696fdcc17750b"
+      "bytes": 9407,
+      "sha256": "c6cbc150050082439f87ea2d6f24a83afc1b2d53a651ad18523d84817dcdab75"
     },
     "audit-filter-column.py": {
       "bytes": 10522,
@@ -410,6 +415,10 @@
       "bytes": 5232,
       "sha256": "2cfc113e4180f96750583df8b4ec9066c6100b233725dab2bf3a1a7c61b6adf5"
     },
+    "audit-search.py": {
+      "bytes": 6673,
+      "sha256": "6f60018a1f339e6b864d1d1ac1fec3c0a1b92b76d1bd638b26beb51f7bc1302b"
+    },
     "audit-shared-helpers.py": {
       "bytes": 3754,
       "sha256": "efab1285ae085aee08bd82c4641ef4c625eb01f9d8ec1bd92f313359eb7dd477"
@@ -419,12 +428,20 @@
       "sha256": "a83baf2b976682bae4741b8b45996fc235b5ca5f3b2cf6cfa2d6cb804949bdaf"
     },
     "brand-source.json": {
-      "bytes": 15998,
-      "sha256": "a36dc96b77e9dcedbde570ece7996bd903c992b04db01b2a90714da8456e1c54"
+      "bytes": 16787,
+      "sha256": "b5a05f0c7a0b9ffcb2ecd8c098e7f90f6132143437e2ed1fedf1c5edd753b4e8"
     },
     "build-home.py": {
-      "bytes": 5012,
-      "sha256": "88f98dd85c8d24a1e826a3eefac8867575db56f5bb31a0e77af9d4ef9d0b6fa6"
+      "bytes": 5201,
+      "sha256": "066f03d2b31ba8a1946cb21962ba1a4d2b68490a7ba1fcd6affedca460cb9c51"
+    },
+    "card.js": {
+      "bytes": 7244,
+      "sha256": "665803856bf3ec173e1a576df7eefb4c83d2f071622afa3cb8a45a921acc4f07"
+    },
+    "card.schema.json": {
+      "bytes": 5184,
+      "sha256": "270f798c4f64a0774772644bbe3ee1fcf9322136c7fb78ce5cddcd09c9dbd00a"
     },
     "filter-panel.schema.json": {
       "bytes": 16075,
@@ -666,6 +683,10 @@
       "bytes": 260,
       "sha256": "6e735f31960b19f3ae9d0251134ae20931dc8de4e463f927cf6c96b9bf8b82cd"
     },
+    "icons/lucide/scale.svg": {
+      "bytes": 332,
+      "sha256": "8e04873488ee6e2bf9ce0a8a5d4b72cca3d715c29fda4569bce2eaa60498c153"
+    },
     "icons/lucide/search.svg": {
       "bytes": 224,
       "sha256": "9c112688b8bca75f10fdabb8e782e6985f1f87e5fe11d11a7777a84dae236307"
@@ -723,12 +744,16 @@
       "sha256": "01cd5ffb3a528c219a86e49a814c6c53bd8a69b9a3c305dd237074ba1c811af7"
     },
     "marinos.css": {
-      "bytes": 160921,
-      "sha256": "0cd02068ca763ccdb53c2036365b37be7e7ef19ec1efc7c2e002367150656ca5"
+      "bytes": 164992,
+      "sha256": "e0a5bffdbfd0f6421fea69de8bb346d33c18388e682605ba0fef1ba610698bf5"
     },
     "marinos.js": {
-      "bytes": 289640,
-      "sha256": "8090bd7275eb1278eb376413191e874815df5106689a83b2f629dc59f07d25fb"
+      "bytes": 331703,
+      "sha256": "4e0f9ce951dd8aa11bca8c123ec7a71494c493058de9c17d2fadbf7c8004d478"
+    },
+    "search-sources.schema.json": {
+      "bytes": 1748,
+      "sha256": "a4451c9aab7f8c6c9ea63d7eb56a2f39fe54f58f43f54bb16adb2ac18dd04f56"
     }
   }
 }

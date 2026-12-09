@@ -5,7 +5,7 @@
 // as the page and its styles have loaded, and again without any script. The page replaces them with the full list when data.json
 // arrives (assets/app.js), so this is a first view, never a second source of truth.
 //
-// The cards are drawn by assets/card.js, the same function the page uses.
+// assets/card.js, which the page uses too, says what is on each card.
 
 const { createCardRenderer } = require("../assets/card.js");
 
@@ -26,11 +26,9 @@ const formatTime = (date) => ({
 /** `output` is the object written to data.json (items already newest first). Returns `html` with the cards and a note put in. */
 function injectFirstCards(html, output, count = FIRST_CARDS) {
   if (!CARDS.test(html)) throw new Error("index.html has no first-cards markers");
-  const monitors = new Map(output.monitors.map((monitor) => [monitor.id, monitor.name]));
   const renderCard = createCardRenderer({
-    monitorName: (id) => monitors.get(id),
     clipOf: () => undefined,
-    releaseOptionsFor: () => "",
+    releasesFor: () => [],
     formatTime,
   });
   // The default list is the past 24 hours of News and Video; Social appears only when one of its sources is chosen.

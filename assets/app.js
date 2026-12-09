@@ -88,7 +88,7 @@ document.addEventListener("DOMContentLoaded", () => {
     all: null,
   };
 
-  const { escapeHtml, truncate } = window.MentionsCard; // the card and its small helpers are shared with the build (assets/card.js)
+  const { escapeHtml, truncate } = window.MentionsCard; // what is on a card, and small helpers, shared with the build (assets/card.js)
 
   const SOURCE_TYPE_LABELS = {
     rss: "RSS",
@@ -605,22 +605,16 @@ document.addEventListener("DOMContentLoaded", () => {
     return new Date(publishedAt).toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" });
   }
 
-  function releaseOptions(itemId, releaseId) {
+  function releasesFor(itemId, releaseId) {
     return state.releases
       .filter((release) => release.id !== itemId) // don't let a release attribute to itself
-      .map((release) => {
-        const selected = releaseId === release.id ? " selected" : "";
-        const label = `${formatReleaseDate(release.publishedAt)} - ${release.title}`;
-        return `<option value="${escapeHtml(release.id)}"${selected}>${escapeHtml(label)}</option>`;
-      })
-      .join("");
+      .map((release) => ({ value: release.id, label: `${formatReleaseDate(release.publishedAt)} - ${release.title}`, selected: release.id === releaseId }));
   }
 
-  // One function draws a card here and in the build, which puts the first cards into the deployed page (assets/card.js).
+  // The same cards here and in the build, which puts the first ones into the deployed page (assets/card.js).
   const renderCard = window.MentionsCard.createCardRenderer({
-    monitorName: (id) => state.data.monitors.find((m) => m.id === id)?.name,
     clipOf: (id) => state.clippedItems.get(id),
-    releaseOptionsFor: (item, clip) => releaseOptions(item.id, clip.releaseId),
+    releasesFor: (item, clip) => releasesFor(item.id, clip.releaseId),
     formatTime: (date) => ({
       text: date.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }),
       title: date.toLocaleString(),
@@ -697,7 +691,7 @@ document.addEventListener("DOMContentLoaded", () => {
     wireCardCopy();
     renderMoreButton(items.length);
     // The button goes away with the last batch: move on to the first new story, not back to the top of the page.
-    if (elements.moreRow?.hidden) elements.feed.children[from]?.querySelector(".mm-card__title a")?.focus();
+    if (elements.moreRow?.hidden) elements.feed.children[from]?.querySelector(".app-card__title a")?.focus();
   }
 
   /** Draws the cards, keeping the ones already on the page that are the same. The first cards are written into the page
@@ -711,8 +705,8 @@ document.addEventListener("DOMContentLoaded", () => {
       template.innerHTML = cards[keep];
       // The shell adds attributes to a card's icons once the page is up, so compare what a reader sees: the words and the story's link.
       const next = template.content.firstElementChild;
-      const link = (card) => card?.querySelector(".mm-card__title a")?.getAttribute("href");
-      const picked = (card, live) => { const box = card?.querySelector("input[data-clip-id]"); return live ? box?.checked : box?.hasAttribute("checked"); };
+      const link = (card) => card?.querySelector(".app-card__title a")?.getAttribute("href");
+      const picked = (card, live) => { const box = card?.querySelector("input[data-card-select]"); return live ? box?.checked : box?.hasAttribute("checked"); };
       // The built cards give the time in Pacific time and the page gives it in the visitor's, so the time is set apart.
       const time = (card) => card?.querySelector("time");
       // The shell's link context adds words to a kept card's links (App Shell 2.20.0): "(external site)", a file's type. Leave them out.
@@ -739,11 +733,12 @@ document.addEventListener("DOMContentLoaded", () => {
   /** Gives each card's Copy button the story's words, as rich text with a plain-text copy. */
   function wireCardCopy() {
     if (!window.marinActions) { document.addEventListener("DOMContentLoaded", wireCardCopy, { once: true }); return; }
-    elements.feed?.querySelectorAll("marin-actions[data-copy-item]:not([data-wired])").forEach((group) => {
-      const item = state.data?.items.find((i) => i.id === group.dataset.copyItem);
+    elements.feed?.querySelectorAll("[data-card] marin-actions:not([data-wired])").forEach((group) => {
+      const id = group.closest("[data-card]").dataset.card;
+      const item = state.data?.items.find((i) => i.id === id);
       if (!item) return;
       group.dataset.wired = "";
-      window.marinActions(group, { formats: { text: () => buildItemTextBlock(item), html: () => buildItemHtmlBlock(item) } });
+      window.marinActions(group, { copy: ["text"], formats: { text: () => buildItemTextBlock(item), html: () => buildItemHtmlBlock(item) } });
     });
   }
 
@@ -1723,28 +1718,20 @@ document.addEventListener("DOMContentLoaded", () => {
     renderFeed();
   });
 
-  // Delegated: #media-feed's cards are fully re-rendered on every filter
-  // change, so listeners are attached once here rather than per-card.
-  elements.feed?.addEventListener("click", (event) => {
-    const badge = event.target.closest("[data-filter-monitor]");
-    if (!badge) return;
-    selectOnlyMonitor(badge.dataset.filterMonitor);
-  });
-
   // Clipping and release attribution: toggle just the affected card's
   // release dropdown in place rather than a full renderFeed(), since a
   // single checkbox/select change doesn't affect which items match the
-  // current filters.
+  // current filters. Delegated: the cards are drawn again on every filter change.
   elements.feed?.addEventListener("change", (event) => {
-    const checkbox = event.target.closest("[data-clip-id]");
+    const checkbox = event.target.closest("[data-card-select]");
     if (checkbox) {
-      const id = checkbox.dataset.clipId;
-      const releaseWrap = checkbox.closest(".mm-card")?.querySelector(".mm-card__release");
+      const id = checkbox.dataset.cardSelect;
+      const releaseWrap = checkbox.closest("[data-card]")?.querySelector(".app-card__choice");
       if (checkbox.checked) {
         if (!state.clippedItems.has(id)) state.clippedItems.set(id, { releaseId: null });
         if (releaseWrap) {
           const select = releaseWrap.querySelector("select");
-          if (select && select.options.length === 1) select.insertAdjacentHTML("beforeend", releaseOptions(id, null));
+          if (select && select.options.length === 1) select.append(...releasesFor(id, null).map(({ value, label }) => new Option(label, value)));
           releaseWrap.hidden = false;
         }
       } else {
@@ -1758,9 +1745,9 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    const select = event.target.closest("[data-release-for]");
+    const select = event.target.closest("[data-card-choice]");
     if (select) {
-      const clip = state.clippedItems.get(select.dataset.releaseFor);
+      const clip = state.clippedItems.get(select.dataset.cardChoice);
       if (clip) clip.releaseId = select.value || null;
     }
   });

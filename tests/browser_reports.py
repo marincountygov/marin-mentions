@@ -65,7 +65,7 @@ def run(base, context, page, problems):
     require(page.get_by_role("tab", name="Releases", exact=False).count() == 1, "Releases tab")
     page.get_by_role("tab", name="Releases").click()
     require(page.locator("#rp-cov-panel table").count() == 0, "Releases are cards, not a table")
-    release_boxes = page.locator("#rp-cov-panel li.mm-card input[type=checkbox]")
+    release_boxes = page.locator("#rp-cov-panel li.app-card input[type=checkbox]")
     require(release_boxes.count() > 0, "No County releases listed for the period")
     release_boxes.first.check()
     require("In report" not in page.inner_text("#reports-root"), "No In report badge or message")
@@ -77,7 +77,7 @@ def run(base, context, page, problems):
     require("on or after" not in page.inner_text("#reports-root"), "Release date filter cleared")
     # Coverage tab: cards, type tabs, tri-state select all.
     require(page.get_by_role("tab", name="News and video").get_attribute("aria-selected") == "true", "Default type tab")
-    boxes = page.locator("#rp-cov-panel li.mm-card input[type=checkbox]")
+    boxes = page.locator("#rp-cov-panel li.app-card input[type=checkbox]")
     total = boxes.count()
     require(total >= 4, f"Expected coverage cards, found {total}")
     for i in range(3):
@@ -85,7 +85,7 @@ def run(base, context, page, problems):
     require("In report" not in page.inner_text("#reports-root").replace("Reports", ""), "No In report message")
     require(page.evaluate("document.querySelector('#rp-select-all').indeterminate"), "Select all is partly checked")
     page.get_by_label("Selected only").check()
-    require(page.locator("#rp-cov-panel li.mm-card").count() == 3, "Selected only shows the picked items")
+    require(page.locator("#rp-cov-panel li.app-card").count() == 3, "Selected only shows the picked items")
     page.get_by_label("Selected only").uncheck()
     page.get_by_role("button", name="Add coverage by hand").click()
     page.fill("dialog input[type=text] >> nth=0", "Offline radio interview")

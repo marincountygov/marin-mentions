@@ -73,7 +73,7 @@ def batches(base, page):
     # The story links to another site, so the shell adds "(external site)" to its name (App Shell 2.20.0).
     require(page.evaluate("document.activeElement.textContent") == "Story 200 (external site)", "Focus moves to the first story of the last batch")
     page.check("#select-all-checkbox")
-    require(page.locator("#media-feed [data-clip-id]:checked").count() == 250, "Select all keeps the batches open and clips every match")
+    require(page.locator("#media-feed [data-card-select]:checked").count() == 250, "Select all keeps the batches open and clips every match")
     page.unroute("**/data.json*")
 
 
@@ -106,13 +106,13 @@ def first_cards(base, browser):
     serve(page, built)
     page.goto(base + "index.html")
     page.wait_for_selector("#media-feed > li")
-    first_title = page.inner_text("#media-feed > li >> nth=0 >> .mm-card__title")
+    first_title = page.inner_text("#media-feed > li >> nth=0 >> .app-card__title")
     require(page.locator("#media-feed > li").count() == min(100, len(news)), "The page holds the newest mentions before any data has loaded")
     require("Loading all" in page.inner_text("#active-filters"), f"The cards say they are the newest only: {page.inner_text('#active-filters')}")
     page.wait_for_function("() => document.querySelector('#filters .search-side').inert")
     for selector in ("#filters .search-side", "#latest .mm-tabs", "#results-toolbar", "#select-all-field"):
         require(page.eval_on_selector(selector, "e => e.inert") is True, f"{selector} is held until the full list is in")
-    require(page.locator("#media-feed .mm-card__title a").first.is_enabled(), "A story can still be opened from the first cards")
+    require(page.locator("#media-feed .app-card__title a").first.is_enabled(), "A story can still be opened from the first cards")
     top = "() => document.querySelector('#media-feed').getBoundingClientRect().top"
     require(page.locator("#list-actions [data-marin-action]").count() >= 6, "Every toolbar button is drawn before the data, so the row does not grow when it arrives")
     page.evaluate("() => document.fonts.ready.then(() => true)")
@@ -124,7 +124,7 @@ def first_cards(base, browser):
     page.wait_for_function("() => !document.querySelector('#filters .search-side').inert")
     page.wait_for_function("() => !document.querySelector('#active-filters').textContent.includes('Loading all')")
     require(abs(page.evaluate(top) - before) <= 30, f"The cards stay where they are when the full list arrives (one line of text may wrap): {before} then {page.evaluate(top)}")
-    require(page.inner_text("#media-feed > li >> nth=0 >> .mm-card__title") == first_title, "The full list starts with the same story as the first cards")
+    require(page.inner_text("#media-feed > li >> nth=0 >> .app-card__title") == first_title, "The full list starts with the same story as the first cards")
     built_time = page.evaluate("() => window.firstCardsTimeBefore")
     require(page.evaluate("() => document.querySelector('#media-feed > li time').textContent") != built_time, "A kept card shows the time in the visitor's zone")
     require(page.evaluate("() => window.firstCardsBefore.every((card, i) => document.querySelectorAll('#media-feed > li')[i] === card)"),
@@ -304,8 +304,8 @@ def run(base, page):
         copied = page.evaluate("navigator.clipboard.readText()")
         require(marker in copied, f"Copy as {choice} puts {choice} on the clipboard: {copied[:200]}")
     # A story checked and matched to a release: the two orders differ, in every format.
-    page.check("#media-feed [data-clip-id] >> nth=0")
-    choices = page.locator("#media-feed .mm-card__release select >> nth=0")
+    page.check("#media-feed [data-card-select] >> nth=0")
+    choices = page.locator("#media-feed .app-card__choice select >> nth=0")
     if choices.locator("option").count() > 1:
         choices.select_option(index=1)
         for kind in ("text", "html", "markdown"):
@@ -320,14 +320,40 @@ def run(base, page):
                 page.wait_for_function(f"() => /Copied/.test({status}?.textContent || '')")
                 copied.append(page.evaluate("navigator.clipboard.readText()"))
             require("Release:" in copied[0] and copied[1].index("Release:") < copied[1].index("🟢") and copied[0].index("Release:") > copied[0].index("🟢"), f"The two {kind} orders: {copied}")
-    page.uncheck("#media-feed [data-clip-id] >> nth=0")
+    page.uncheck("#media-feed [data-card-select] >> nth=0")
     require(page.locator("#list-actions .menu-panel:not([hidden])").count() == 0, "The Copy menu closes after a choice")
-    require(page.locator("#media-feed > li marin-actions [data-marin-action=copy]").count() == page.locator("#media-feed > li").count(), "A Copy button on every card")
-    page.click("#media-feed > li >> nth=0 >> marin-actions [data-marin-action=copy]")
-    page.wait_for_function(f"() => /^Copied /.test({status}?.textContent || '')")
+    described = page.locator("#media-feed > li:has(.app-card__text)")
+    require(page.locator("#media-feed > li marin-actions [data-marin-action=copy]").count() == described.count() > 0, "A Copy button on every card with a description")
+    require(page.locator("#media-feed > li [data-marin-action=share]").count() == page.locator("#media-feed > li").count(), "A Share button on every card")
+    described.first.locator("[data-marin-action=copy]").click()
+    said = described.first.locator("marin-actions .action-status[role=status]")
+    page.wait_for_function("e => /^Copied /.test(e.textContent)", arg=said.element_handle())
+    copied = page.evaluate("navigator.clipboard.readText()")
+    require("🟢" in copied and "http" in copied, f"A card copies the story as the list does: {copied}")
+    # The card is the shared one: no subject buttons, and a Release menu only on a clipped story.
+    require(page.locator("#media-feed [data-filter-monitor], #media-feed .mm-terms").count() == 0, "No subject buttons on a card")
+    require(page.locator("#media-feed .app-card__choice:visible").count() == 0, "No Release menu until a story is clipped")
     with page.expect_download() as info:
         page.click("#list-actions [data-marin-action=download]")
     require(Path(info.value.path()).read_bytes().startswith(b"\xef\xbb\xbf"), "The CSV download starts with a byte-order mark")
+
+
+def narrow(base, page):
+    """320 px and 200% text, with letters a little wide (fonts are wider on some systems): no view scrolls sideways."""
+    page.set_viewport_size({"width": 320, "height": 800})
+    for path, ready in (("?time=all", "#media-feed [data-card]"), ("#monitors", "#monitors-list article"), ("#sources", "#sources-table-wrap table"),
+                        ("?view=stats#latest", "#stats-grid canvas"), ("?view=reports#latest", "#rp-heading")):
+        page.goto("about:blank")
+        page.goto(base + path)
+        page.wait_for_selector(ready)
+        if path == "?time=all":
+            page.check("#media-feed [data-card-select] >> nth=0")  # opens its Release menu
+            require(page.is_visible("#media-feed .app-card__choice >> nth=0"), "A clipped story has a Release menu")
+        for size in ("100%", "200%"):
+            page.evaluate("(size) => { document.documentElement.style.fontSize = size; document.body.style.letterSpacing = '0.05em'; }", size)
+            page.wait_for_timeout(100)
+            require(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"{path} scrolls sideways at 320 px, {size} text")
+    page.set_viewport_size({"width": 1280, "height": 1000})
 
 
 def main():
@@ -352,6 +378,7 @@ def main():
                 cards_and_toolbar(base, page)
                 tabs(base, page)
                 rss(base, page)
+                narrow(base, page)
                 context.close()
             browser.close()
     finally:

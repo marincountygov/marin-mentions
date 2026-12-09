@@ -443,21 +443,23 @@
   // Coverage
   function inReport(itemId) { return Core.hasMentionsItem(ui.report, itemId); }
 
-  // One list item in the same markup as the Mentions cards: checkbox, headline, date and source.
+  // One of the shell's cards: checkbox, headline, date and source.
   function mentionCard(item, snap, opts) {
-    const included = inReport(String(item.id));
-    const box = h('input', { type: 'checkbox', id: 'pick-' + item.id, 'data-key': 'pick-' + item.id });
-    box.checked = included;
+    const holder = document.createElement('template');
+    holder.innerHTML = window.marinCard({
+      id: String(item.id),
+      name: snap.headline,
+      href: snap.url,
+      date: { datetime: snap.date, text: Core.formatDate(snap.date) },
+      detail: snap.source,
+      select: { label: 'Select', checked: inReport(String(item.id)) },
+    }, { level: 4, actions: false });
+    const card = holder.content.firstElementChild;
+    const box = card.querySelector('[data-card-select]');
+    box.setAttribute('data-key', 'pick-' + item.id);
     box.addEventListener('change', () => opts.onToggle(box.checked));
-    const body = h('div', { class: 'mm-card__body' }, [
-      h('h4', { class: 'mm-card__title' }, h('a', { href: snap.url || '#', text: snap.headline })),
-      h('p', { class: 'mm-card__byline' }, [h('time', { datetime: snap.date, text: Core.formatDate(snap.date) }), ' — ', h('span', { class: 'mm-card__source', text: snap.source })]),
-    ]);
-    if (opts.actions && opts.actions.length) body.append(h('div', { class: 'action-group', role: 'group', 'aria-label': 'Actions for ' + snap.headline }, opts.actions));
-    return h('li', { class: 'app-card mm-card' }, [
-      h('span', { class: 'mm-card__select' }, [h('label', { class: 'visually-hidden', for: 'pick-' + item.id, text: 'Select: ' + snap.headline + ', ' + Core.formatDate(snap.date) }), box]),
-      body,
-    ]);
+    if (opts.actions && opts.actions.length) card.lastElementChild.append(h('div', { class: 'action-group', role: 'group', 'aria-label': 'Actions for ' + snap.headline }, opts.actions));
+    return card;
   }
 
   function coverageScreen() {

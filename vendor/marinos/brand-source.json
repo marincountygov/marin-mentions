@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "marinUiVersion": "1.57.0",
+  "marinUiVersion": "2.1.3",
   "upstream": "https://github.com/marincountygov/marin-ui",
   "provenance": {
     "source": "Explicitly imported local marin-ui checkout",
-    "gitCommit": "4199a43990d342aa1f52f9eddd1488a996be1b1a"
+    "gitCommit": "32d209d663a4f67526c265d271064628605ea538"
   },
   "files": {
     "vendor/icons/lucide/LICENSE": {
@@ -297,6 +297,11 @@
       "bytes": 260,
       "sha256": "6e735f31960b19f3ae9d0251134ae20931dc8de4e463f927cf6c96b9bf8b82cd"
     },
+    "vendor/icons/lucide/scale.svg": {
+      "source": "vendor/icons/lucide/scale.svg",
+      "bytes": 332,
+      "sha256": "8e04873488ee6e2bf9ce0a8a5d4b72cca3d715c29fda4569bce2eaa60498c153"
+    },
     "vendor/icons/lucide/search.svg": {
       "source": "vendor/icons/lucide/search.svg",
       "bytes": 224,
@@ -354,8 +359,18 @@
     },
     "vendor/marin-ui/app-brand.css": {
       "source": "shared/app-brand.css",
-      "bytes": 57305,
-      "sha256": "2979da0b7fd0e9766b0a94bc899c6fbf5bcd2fdd4d927223a8ecf02b3f3a88a2"
+      "bytes": 60469,
+      "sha256": "2a607b2e71121de987375327218d8ff642421525565e5f455424074c4028dde5"
+    },
+    "vendor/marin-ui/card.js": {
+      "source": "shared/card.js",
+      "bytes": 7244,
+      "sha256": "665803856bf3ec173e1a576df7eefb4c83d2f071622afa3cb8a45a921acc4f07"
+    },
+    "vendor/marin-ui/card.schema.json": {
+      "source": "schemas/card.schema.json",
+      "bytes": 5184,
+      "sha256": "270f798c4f64a0774772644bbe3ee1fcf9322136c7fb78ce5cddcd09c9dbd00a"
     },
     "vendor/marin-ui/filter-panel.schema.json": {
       "source": "schemas/filter-panel.schema.json",
@@ -366,6 +381,11 @@
       "source": "schemas/home.schema.json",
       "bytes": 2772,
       "sha256": "bec67a72779c68ce3e8eac80f09beb06691d11f387d5f069fa0ca1e014baae8e"
+    },
+    "vendor/marin-ui/search-sources.schema.json": {
+      "source": "schemas/search-sources.schema.json",
+      "bytes": 1748,
+      "sha256": "a4451c9aab7f8c6c9ea63d7eb56a2f39fe54f58f43f54bb16adb2ac18dd04f56"
     },
     "vendor/pico.min.css": {
       "source": "vendor/pico.min.css",
