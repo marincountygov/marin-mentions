@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Browser test of Marin Mentions' filter columns, drawn by the shell from filters.json and filters-sources.json.
 It serves tests/fixtures/data.json as /data.json, so it needs no live data and no network. Needs Playwright for Python.
-For the axe-core scan, set AXE_CORE to axe.min.js (otherwise it is skipped and says so).
+The axe-core scan uses the copy in a marin-app-shell checkout next to this repo, or AXE_CORE; without either it is skipped and says so.
 Run: python3 tests/browser_filter_column.py"""
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests" / "fixtures" / "data.json"
 DATA = json.loads(FIXTURE.read_text(encoding="utf-8"))
-AXE = os.environ.get("AXE_CORE")
+AXE = os.environ.get("AXE_CORE") or next((str(p) for p in [ROOT.parent / "marin-app-shell/tests/vendor/axe-core/axe.min.js"] if p.is_file()), None)
 PANEL = "#latest-filter-panel"
 MONITORS = {m["id"]: m for m in DATA["monitors"]}
 # A division listed under its department, and two busy subjects for the legacy comma link.
@@ -158,7 +158,7 @@ def main():
         with sync_playwright() as p:
             browser = p.chromium.launch()
             for scheme in ("light", "dark"):
-                context = browser.new_context(color_scheme=scheme, viewport={"width": 1200, "height": 900})
+                context = browser.new_context(color_scheme=scheme, viewport={"width": 1200, "height": 900}, bypass_csp=bool(AXE))
                 page = context.new_page()
                 # No network, as in browser_filters.py: anything from another site, and one that is gone
                 # (a 404 in CI) would fail the test for a reason that has nothing to do with the app.
