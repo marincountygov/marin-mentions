@@ -51,6 +51,16 @@ This departs from `marin-app-template`'s default (a static site with no build st
 - Bluesky: `public.api.bsky.app` returned HTTP 403 to this project's own test traffic during development (see README.md "Bluesky"), which may or may not reproduce from GitHub Actions runners. If the Bluesky source shows persistent `error` status on `/sources` in production, that's the likely cause — it's a WAF/bot-protection issue upstream, not a bug in `build/connectors/bluesky.js`, unless you've changed that file recently.
 - Local dev: `npm run dev` writes `data.json` to the project root (gitignored) using the current live `data.json` (if reachable) as the previous snapshot; serve the folder with any static server (`python3 -m http.server`) and open it — don't open `index.html` via `file://`, since `fetch("data.json")` needs a real origin.
 
+## Outside code
+
+Do not add a library, package, font, GitHub Action, container, outside script or copied code on your own. This goes for people and tools, tests included.
+
+1. Try without it: the browser, Node or Python, the App Shell, Marin UI, or something already on `marin-digital-standards/security/approved-dependencies.json`.
+2. If that does not work, stop. Fill in the request form in `marin-digital-standards/security/dependencies.md` and give it to the platform owner.
+3. Add it only after the list has it, at the exact version listed.
+
+`.github/workflows/shared-checks.yml` checks every pull request against the list. Never change that file, or hide a file from the check, to make it pass.
+
 ## Before finishing
 
 - Run `npm test` (the match rules in `build/match.js`, the Bluesky language handling, and the Reports model and renderer); for Reports changes also run `python3 tests/browser_reports.py`, and for filter panel changes `python3 tests/browser_filters.py` (both need Playwright for Python: `python3 -m pip install -r tests/requirements.txt`, then `python3 -m playwright install chromium`; they serve `tests/fixtures/data.json` as `/data.json`, so they need no live data and no network, and `bash scripts/check.sh --browser` runs both; GitHub runs that on every pull request). After changing `config/context.yaml` or the monitors, also run `npm run report:bluesky` and read what the rules remove.
