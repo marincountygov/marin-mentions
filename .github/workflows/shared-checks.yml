@@ -8,6 +8,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # A sync job starts these by hand after it pushes its branch (see its workflow).
+  workflow_dispatch: {}
 
 permissions:
   contents: read
