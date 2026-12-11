@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: data-sync
@@ -63,6 +64,14 @@ jobs:
             echo "pushed=true" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Start the shared checks
+        # A push made with this job's token starts no other workflow, so a pull request that is already open
+        # would wait for its required checks forever. Start them on the branch by hand.
+        if: steps.push.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run shared-checks.yml --repo "${{ github.repository }}" --ref data-sync
+
       - name: Summary
         if: always()
         env:
@@ -85,7 +94,7 @@ jobs:
               echo
               echo "https://github.com/${{ github.repository }}/compare/data-sync?expand=1"
               echo
-              echo "The checks run when the pull request is opened."
+              echo "The shared checks are running on the branch now, and they run again when the pull request is opened."
             else
               echo "### Data sync found nothing new"
               echo "This repo is up to date with marin-data."
