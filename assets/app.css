@@ -65,26 +65,6 @@
   color: var(--app-muted);
 }
 
-/* The same tab row opens each section (Latest, Subjects, Sources); Reports and Stats are views of Latest. The tabs are links, so
-   the chosen one has aria-current instead of the shell's aria-selected. */
-.mm-tabs .tab-button {
-  display: inline-flex;
-  align-items: center;
-  text-decoration: none;
-}
-
-.mm-tabs .tab-button[aria-current="page"] {
-  background: var(--app-accent);
-  color: #ffffff;
-  font-weight: 700;
-}
-
-@media (prefers-color-scheme: dark) {
-  .mm-tabs .tab-button[aria-current="page"] {
-    color: #101418;
-  }
-}
-
 /* The settings menu (Copy order): the chosen order has a check; the other keeps the room for one. */
 #copy-settings[hidden] {
   display: none;
@@ -245,18 +225,6 @@
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.mm-rp-stages .tab-button[aria-current="step"] {
-  background: var(--app-accent);
-  color: #ffffff;
-  font-weight: 700;
-}
-
-@media (prefers-color-scheme: dark) {
-  .mm-rp-stages .tab-button[aria-current="step"] {
-    color: #101418;
-  }
 }
 
 .mm-reports h3,
