@@ -385,7 +385,7 @@ def main():
                 page = context.new_page()
                 page.route(lambda url: not url.startswith(base), lambda route: route.fulfill(status=200, content_type="image/png", body=b""))  # no network
                 page.on("pageerror", lambda e: problems.append(str(e)))
-                page.on("console", lambda m: problems.append(m.text) if m.type == "error" and "lighthouse" not in m.text and "localhost:8935" not in m.text else None)
+                page.on("console", lambda m: problems.append(m.text) if m.type == "error" and "lighthouse" not in m.text and "localhost:8050" not in m.text else None)
                 run(base, page)
                 batches(base, page)
                 cards_and_toolbar(base, page)
