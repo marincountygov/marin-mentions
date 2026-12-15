@@ -200,10 +200,40 @@ def tabs(base, page):
         page.click(f".mm-tabs:visible [data-view={to}]")
         page.wait_for_function(f"() => document.activeElement?.dataset.view === '{to}' && document.activeElement.offsetWidth > 0")
         require(current() == to, f"{frm} to {to}: {current()}")
-    page.wait_for_selector("#stats-grid canvas[aria-label*='.']")
-    require(page.locator("#stats-grid canvas").first.evaluate("c => c.getBoundingClientRect().width") > 100, "Charts opened from another section have a size")
+    page.wait_for_selector("#stats-grid .marin-chart svg rect")
+    require(page.locator("#stats-grid .marin-chart svg").first.evaluate("c => c.getBoundingClientRect().width") > 100, "Charts opened from another section have a size")
     page.click("#latest [data-view=latest]")
     require(page.is_visible("#media-feed") and "monitors=marin-county" in page.url and "view=" not in page.url, f"Latest brings the list back and keeps the filters: {page.url}")
+
+
+STATS_CHARTS = ("Mentions over time", "Top subjects", "Coverage by town and district", "Top sources", "Top journalists", "Top social accounts")
+
+
+def stats_charts(page):
+    """Every Stats chart comes from the shared component: no canvas and no Chart.js, a sentence made from its numbers,
+    a Data table that holds them, and the page's Copy gathering them all."""
+    page.wait_for_function(f"() => document.querySelectorAll('#stats-grid .marin-chart').length === {len(STATS_CHARTS)}")
+    require(page.locator("#stats-grid canvas").count() == 0 and page.evaluate("typeof window.Chart") == "undefined", "No Chart.js")
+    charts = page.evaluate("""[...document.querySelectorAll('#stats-grid .marin-chart')].map(el => ({
+        title: el.marinChart.data?.title, labels: el.marinChart.data?.labels.length, sentence: el.querySelector('.marin-chart__summary').textContent,
+        rows: el.querySelectorAll('.marin-chart__data tbody tr').length, named: el.querySelector('svg').getAttribute('aria-label') }))""")
+    require(sorted(c["title"] for c in charts) == sorted(STATS_CHARTS), [c["title"] for c in charts])
+    for chart in charts:
+        require(chart["labels"] and chart["rows"] == chart["labels"] and chart["sentence"] and chart["named"] == chart["title"], chart)
+    offers = page.evaluate("(() => { const g = document.querySelector('#stats-timeline-card marin-actions'); return [g.formatList('copy'), g.formatList('download')]; })()")
+    require(all(f in offers[1] for f in ("png", "svg", "csv", "json")) and "image" in offers[0], f"A chart's own buttons offer its picture and data: {offers}")
+    timeline = page.locator("#stats-timeline-chart .marin-chart__plot")
+    timeline.focus()
+    page.keyboard.press("End")
+    require(page.is_visible("#stats-timeline-chart .marin-chart__readout"), "The arrow keys open the readout")
+    page.keyboard.press("Escape")
+    require(not page.is_visible("#stats-timeline-chart .marin-chart__readout"), "Escape closes it")
+    text = page.evaluate("""(async () => {
+        const group = document.getElementById('list-actions');
+        return [await group.produce('text'), await group.formats.html('html')]; })()""")
+    for title in STATS_CHARTS:
+        require(title in text[0] and title in text[1], f"The page's Copy holds {title}")
+    require(text[1].count('<img src="data:image/png;base64,') == len(STATS_CHARTS), "Each chart's picture is in the copied HTML")
 
 
 def run(base, page):
@@ -241,16 +271,17 @@ def run(base, page):
     page.click("#latest-filter-panel-toggle")
     require(page.is_visible("#latest-filter-panel"), "The button opens the panel again")
 
-    # Chart.js and the report builder are fetched when Stats or Reports first opens, not with the page.
+    # The chart code and the report builder are fetched when Stats or Reports first opens, not with the page.
     page.reload()
     page.wait_for_selector("#media-feed > li")
     loaded = lambda: page.evaluate("performance.getEntriesByType('resource').map(r => new URL(r.name).pathname.split('/').slice(-2).join('/'))")
-    later = ("vendor/chart.min.js", "reports/core.js", "reports/render.js", "reports/ui.js")
+    later = ("marinos/marincharts.js", "reports/core.js", "reports/render.js", "reports/ui.js")
     require(not any(name in loaded() for name in later), f"Loaded with the page: {[n for n in loaded() if n in later]}")
-    with page.expect_response(lambda r: r.url.endswith("vendor/chart.min.js")):
+    with page.expect_response(lambda r: "/marincharts.js" in r.url):
         page.click("#latest [data-view=stats]")
-    page.wait_for_selector("#stats-grid canvas[aria-label*='.']")
-    require("vendor/chart.min.js" in loaded() and "reports/ui.js" not in loaded(), "Stats fetches Chart.js and only that")
+    page.wait_for_selector("#stats-grid .marin-chart svg rect")
+    require("marinos/marincharts.js" in loaded() and "reports/ui.js" not in loaded(), "Stats fetches the chart code and only that")
+    stats_charts(page)
     page.click("#latest [data-view=reports]")
     page.wait_for_selector("#reports-root h3")
     page.wait_for_selector("#rp-heading:focus")
@@ -258,10 +289,10 @@ def run(base, page):
 
     # Stats still draws and resizes with the panel.
     page.click("#latest [data-view=stats]")
-    page.wait_for_selector("#stats-grid canvas")
+    page.wait_for_selector("#stats-grid .marin-chart svg")
     page.click("#latest-filter-panel-toggle")
     page.wait_for_timeout(300)
-    require(page.locator("#stats-grid canvas").first.evaluate("c => c.getBoundingClientRect().width") > 100, "Charts keep their size when the panel is hidden")
+    require(page.locator("#stats-grid .marin-chart svg").first.evaluate("c => c.getBoundingClientRect().width") > 100, "Charts keep their size when the panel is hidden")
     page.click("#latest-filter-panel-toggle")
     page.click("#latest [data-view=latest]")
 
@@ -355,7 +386,7 @@ def narrow(base, page):
     """320 px and 200% text, with letters a little wide (fonts are wider on some systems): no view scrolls sideways."""
     page.set_viewport_size({"width": 320, "height": 800})
     for path, ready in (("?time=all", "#media-feed [data-card]"), ("#monitors", "#monitors-list article"), ("#sources", "#sources-table-wrap table"),
-                        ("?view=stats#latest", "#stats-grid canvas"), ("?view=reports#latest", "#rp-heading")):
+                        ("?view=stats#latest", "#stats-grid .marin-chart svg"), ("?view=reports#latest", "#rp-heading")):
         page.goto("about:blank")
         page.goto(base + path)
         page.wait_for_selector(ready)

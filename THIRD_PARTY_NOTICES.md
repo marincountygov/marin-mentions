@@ -15,9 +15,3 @@ Keep the notices distributed with that release:
 ## Existing application font assets
 
 Font assets remain under `vendor/fonts/`, outside the replaceable shell directory. Retain their accompanying license information, including `vendor/fonts/open-sans/OFL.txt`. The shell uses these local assets and can fall back to system fonts when they are unavailable.
-
-## Chart.js
-
-- Chart.js 4.5.1 — MIT License
-
-Vendored Chart.js bundle (`vendor/chart.min.js`) is used for rendering stats charts. See `vendor/CHART_LICENSE.md`.

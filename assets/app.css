@@ -164,8 +164,14 @@
   font-size: 1.1rem;
 }
 
-.mm-stats-grid canvas {
-  max-height: 320px;
+/* Hold each chart's space until the shared chart code has drawn it, so the cards below do not jump.
+   The heights are about what a drawn chart takes on a phone. */
+.mm-stats-grid [data-chart-title]:empty {
+  min-height: 25rem;
+}
+
+.mm-stats-grid #stats-timeline-chart:empty {
+  min-height: 20rem;
 }
 
 .mm-stats-kpis {

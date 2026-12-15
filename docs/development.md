@@ -57,7 +57,7 @@ vendor/marinos/marinos.css -> assets/app.css
 vendor/marinos/marinos.js (defer) -> assets/app.js (defer)
 ```
 
-Chart.js remains an app-specific dependency in `vendor/chart.min.js`, fetched when Stats first opens; the report builder (`assets/reports/`) is fetched when Reports first opens. The App Shell CSS already contains Pico and the shared Marin UI component styles. Prefer those bundled components and tokens (`.app-card`, `.app-badge`, `.app-status`, `.app-table-wrap`, `.app-empty`, `.app-form-grid`, etc.) over new CSS. `assets/app.css` holds only app-specific layouts and scoped overrides, such as the media-card badge's font weight; it must not define a second Alpha/Beta/Live style system.
+Stats charts come from the App Shell's chart component (`vendor/marinos/marincharts.js`), which the shell fetches when Stats first draws a chart; the report builder (`assets/reports/`) is fetched when Reports first opens. The App Shell CSS already contains Pico and the shared Marin UI component styles. Prefer those bundled components and tokens (`.app-card`, `.app-badge`, `.app-status`, `.app-table-wrap`, `.app-empty`, `.app-form-grid`, etc.) over new CSS. `assets/app.css` holds only app-specific layouts and scoped overrides, such as the media-card badge's font weight; it must not define a second Alpha/Beta/Live style system.
 
 The title badge reads `project.status` from the app's deployed `marin.yml`. Keep that file next to `index.html`. Catalog status is a compatibility fallback, not a replacement for publishing the local manifest. The Sources page reuses `.app-status` for connected/error health indicators; these do not change the application's release status.
 
@@ -69,7 +69,7 @@ Use a `marin-app-shell` source checkout at the reviewed release you intend to in
 bash scripts/install.sh /path/to/marin-mentions
 ```
 
-The installer copies `vendor/marinos/` and verifies/synchronizes its managed font and icon companions in `vendor/fonts/` and `vendor/icons/lucide/`. It needs the shell's verified font cache, a sibling `marin-ui` checkout, or an explicit font source as described in `vendor/marinos/README.md`; it does not download fonts from the network. Copying only `vendor/marinos/` is not a complete runtime installation. Preserve the companion licenses and the app-specific Chart.js bundle and icons.
+The installer copies `vendor/marinos/` and verifies/synchronizes its managed font and icon companions in `vendor/fonts/` and `vendor/icons/lucide/`. It needs the shell's verified font cache, a sibling `marin-ui` checkout, or an explicit font source as described in `vendor/marinos/README.md`; it does not download fonts from the network. Copying only `vendor/marinos/` is not a complete runtime installation. Preserve the companion licenses and the app's icons.
 
 Set `platform.shell` in `marin.yml` to the installed release, run `npm test`, and review the diff before publishing. `.gitattributes` preserves exact bytes for managed runtime files so Git line-ending conversion does not invalidate their release hashes. `TEMPLATE_VERSION` records the original scaffold version and is not a shell pin. Never edit the generated shell files or bypass manifest/hash failures by changing the recorded hashes. Shared component fixes belong upstream, followed by a reviewed shell release and installation, not an independent Marin UI sync into this consumer.
 
