@@ -1,6 +1,6 @@
 "use strict";
 
-// Drops items whose title contains a phrase from config/exclude.yaml.
+// Drops items whose title contains a phrase from config/exclude.json.
 
 function filterExcludedTitles(items, phrases) {
   const needles = (phrases || []).map((p) => String(p).trim().toLowerCase()).filter(Boolean);
@@ -12,10 +12,10 @@ function filterExcludedTitles(items, phrases) {
 }
 
 /**
- * Per-source title exclusions: a source in config/sources.yaml may list `excludeTitles`, phrases that leave out that source's
+ * Per-source title exclusions: a source in config/sources.json may list `excludeTitles`, phrases that leave out that source's
  * own stories (any case) and no one else's. Use it where a phrase would be wrong for every source (a team name left out of a
  * local paper's feed but kept in a story from a county office). A phrase matches whole words only, so "NFL" does not match
- * "Inflation" (the global list in config/exclude.yaml matches inside words, as its phrases are long enough not to need this).
+ * "Inflation" (the global list in config/exclude.json matches inside words, as its phrases are long enough not to need this).
  */
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const wholeWord = (phrase) => new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(phrase)}(?![\\p{L}\\p{N}])`, "iu");
@@ -36,7 +36,7 @@ function filterExcludedTitlesBySource(items, sources) {
 }
 
 /**
- * Drops items from a site in config/exclude.yaml's `excludeSites` (a domain such as "maxpreps.com"). Matches the story's
+ * Drops items from a site in config/exclude.json's `excludeSites` (a domain such as "maxpreps.com"). Matches the story's
  * link, the outlet's home page, or the outlet's name with the dot part left off ("MaxPreps"), since Google News links
  * point to Google and only the outlet name says where the story came from.
  */

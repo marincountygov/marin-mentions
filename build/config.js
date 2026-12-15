@@ -2,13 +2,14 @@
 
 const fs = require("fs");
 const path = require("path");
-const yaml = require("js-yaml");
 
 const CONFIG_DIR = path.join(__dirname, "..", "config");
 
+// Read a settings file in config/. Notes on each file are in config/README.md.
+const readJson = (name) => JSON.parse(fs.readFileSync(path.join(CONFIG_DIR, name), "utf8"));
+
 function loadSources() {
-  const raw = yaml.load(fs.readFileSync(path.join(CONFIG_DIR, "sources.yaml"), "utf8"));
-  return raw.sources || [];
+  return readJson("sources.json").sources || [];
 }
 
 // The shared list of projects (config/projects.json, a copy of marin-data's projects/projects.json). Each
@@ -79,7 +80,7 @@ function loadFacets() {
   return facets.map((facet) => ({ key: facet.key, label: facet.label, groups: kinds.filter((k) => k.facet === facet.key).map((k) => k.plural) }));
 }
 
-// A monitor that marin-data describes gets its group and its name from there. monitors.yaml leaves both out for
+// A monitor that marin-data describes gets its group and its name from there. monitors.json leaves both out for
 // it, and the build stops if either one is written there and disagrees. fromData is the map from loadDataFor().
 function groupMonitors(rawMonitors, fromData) {
   return rawMonitors.map((monitor) => {
@@ -87,7 +88,7 @@ function groupMonitors(rawMonitors, fromData) {
     if (!data) return monitor;
     for (const field of ["group", "name"]) {
       if (monitor[field] && monitor[field] !== data[field]) {
-        throw new Error(`Monitor "${monitor.id}" has the ${field} "${monitor[field]}" in monitors.yaml, but marin-data says "${data[field]}". Remove its ${field} line from monitors.yaml.`);
+        throw new Error(`Monitor "${monitor.id}" has the ${field} "${monitor[field]}" in monitors.json, but marin-data says "${data[field]}". Remove its ${field} line from monitors.json.`);
       }
     }
     return { ...monitor, group: data.group, name: data.name, facet: data.facet, ...(data.parent ? { parent: data.parent } : {}) };
@@ -99,7 +100,7 @@ function groupMonitors(rawMonitors, fromData) {
 // to look for a name: beside the word Marin (needsContext), as a whole word (insideWords), with a hashtag
 // (hashtags), or as a different record's name (confusableNames, which are left out). A phrase may join words
 // with " & ", and then every word must be there. A short abbreviation (D3, VMA) is watched only when it needs
-// context, so it cannot match everything. config/match-options.yaml holds what only Marin Mentions needs.
+// context, so it cannot match everything. config/match-options.json holds what only Marin Mentions needs.
 function loadDataMonitors() {
   const read = (name) => fs.readFileSync(path.join(CONFIG_DIR, name), "utf8");
   const { places, facilities } = JSON.parse(read("places.json"));
@@ -112,7 +113,7 @@ function loadDataMonitors() {
     ...JSON.parse(read("services.json")).services,
     ...JSON.parse(read("topics.json")).topics,
   ];
-  return monitorsFromRows(rows, yaml.load(read("match-options.yaml")) || {});
+  return monitorsFromRows(rows, readJson("match-options.json") || {});
 }
 
 const ABBREVIATION = /^[A-Z0-9]{2,4}$/;
@@ -129,7 +130,7 @@ const dedupe = (entries) => entries.filter((entry, i) => entries.findIndex((othe
 function monitorsFromRows(rows, options = {}) {
   const ids = new Set(rows.map((row) => row.monitorId));
   for (const id of Object.keys(options)) {
-    if (!ids.has(id)) throw new Error(`config/match-options.yaml: "${id}" is not a place, facility, event or person in marin-data.`);
+    if (!ids.has(id)) throw new Error(`config/match-options.json: "${id}" is not a place, facility, event or person in marin-data.`);
   }
   return rows.map((row) => {
     const include = [];
@@ -164,7 +165,7 @@ function monitorsFromRows(rows, options = {}) {
 }
 
 function loadMonitors() {
-  const raw = yaml.load(fs.readFileSync(path.join(CONFIG_DIR, "monitors.yaml"), "utf8"));
+  const raw = readJson("monitors.json");
   const fromData = loadDataFor();
   const own = groupMonitors(raw.monitors || [], fromData);
   const monitors = [...own, ...groupMonitors(loadDataMonitors(), fromData), ...loadProjectMonitors()];
@@ -176,27 +177,24 @@ function loadMonitors() {
   return monitors;
 }
 
-// Optional: context rules for loose sources (see config/context.yaml). A missing
+// Optional: context rules for loose sources (see config/context.json). A missing
 // file means no extra rules.
 function loadContext() {
-  const file = path.join(CONFIG_DIR, "context.yaml");
-  if (!fs.existsSync(file)) return null;
-  return yaml.load(fs.readFileSync(file, "utf8")) || null;
+  if (!fs.existsSync(path.join(CONFIG_DIR, "context.json"))) return null;
+  return readJson("context.json") || null;
 }
 
-// Optional: title phrases to leave out (config/exclude.yaml). A missing file means none.
+// Optional: title phrases to leave out (config/exclude.json). A missing file means none.
+function loadExclusions() {
+  return fs.existsSync(path.join(CONFIG_DIR, "exclude.json")) ? readJson("exclude.json") || {} : {};
+}
+
 function loadExcludedTitles() {
-  const file = path.join(CONFIG_DIR, "exclude.yaml");
-  if (!fs.existsSync(file)) return [];
-  const raw = yaml.load(fs.readFileSync(file, "utf8")) || {};
-  return raw.excludeTitles || [];
+  return loadExclusions().excludeTitles || [];
 }
 
 function loadExcludedSites() {
-  const file = path.join(CONFIG_DIR, "exclude.yaml");
-  if (!fs.existsSync(file)) return [];
-  const raw = yaml.load(fs.readFileSync(file, "utf8")) || {};
-  return raw.excludeSites || [];
+  return loadExclusions().excludeSites || [];
 }
 
 module.exports = { loadSources, loadMonitors, loadProjectMonitors, loadPlaces, loadPeople, loadDataMonitors, monitorsFromRows, loadDataFor, loadFacets, groupMonitors, loadContext, loadExcludedTitles, loadExcludedSites };

@@ -31,7 +31,7 @@ document.addEventListener("DOMContentLoaded", () => {
     clippedItems: new Map(),
     // How Copy orders the list: "news" (News + releases) or "releases" (Releases + news).
     copyOrder: "news",
-    // Source ids with official: true in sources.yaml (the County's own
+    // Source ids with official: true in sources.json (the County's own
     // first-party channels) — derived from data.json each load, not
     // hardcoded. See computeOfficialSourceIds().
     officialSourceIds: new Set(),
@@ -576,7 +576,7 @@ document.addEventListener("DOMContentLoaded", () => {
     elements.column.setGroupCounts("source", totals);
   }
 
-  // Derived from data.json's sources (official: true in sources.yaml) each
+  // Derived from data.json's sources (official: true in sources.json) each
   // time data loads, not hardcoded — so a future change to which sources
   // are official (in config, not here) doesn't silently drift out of sync
   // with the code. Used by both computeReleases() (release attribution)
@@ -587,7 +587,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // Attributable releases: the County's own first-party items (official:
-  // true in sources.yaml), not third-party coverage of them. Computed once
+  // true in sources.json), not third-party coverage of them. Computed once
   // per data load, not per-card — the list only changes when data.json does.
   function computeReleases() {
     if (!state.data) return [];
@@ -820,7 +820,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderSourceTableRows();
   });
 
-  /** "san-francisco" in config/sources.yaml reads "San Francisco". */
+  /** "san-francisco" in config/sources.json reads "San Francisco". */
   function regionName(region) {
     return (region || "").split("-").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
   }
@@ -913,7 +913,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // An include/exclude entry is normally a single phrase, but can be a list
   // of phrases meaning ALL of them must appear together (see
-  // config/monitors.yaml's header comment and build/match.js).
+  // config/README.md and build/match.js).
   // "word:MCA" (see build/match.js) means "match as a whole word" — strip
   // the prefix for display, same as the build pipeline does for
   // matchedTerms.

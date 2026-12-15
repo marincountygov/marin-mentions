@@ -1,0 +1,63 @@
+{
+  "sourceMethods": [
+    "bluesky"
+  ],
+  "context": [
+    "word:Marin",
+    "Marin County",
+    "West Marin",
+    "Bay Area",
+    "North Bay",
+    "San Francisco",
+    "SF Bay",
+    "word:SF",
+    "word:CA",
+    "California",
+    "Sonoma",
+    "Napa",
+    "Point Reyes",
+    "Mount Tam",
+    "Mt. Tam",
+    "Golden Gate",
+    "Richardson Bay",
+    "Tomales Bay",
+    "word:County",
+    "word:101",
+    "#Marin",
+    "#MarinCounty",
+    "#BayArea",
+    "#NorthBay"
+  ],
+  "ambiguousTerms": [
+    "Almonte",
+    "Inverness",
+    "Las Gallinas",
+    "Lagunitas",
+    "Nicasio",
+    "Novato",
+    "Oak Manor",
+    "Olema",
+    "Rush Creek",
+    "San Geronimo",
+    "word:MAPE"
+  ],
+  "ambiguousGroups": [
+    "People"
+  ],
+  "trustedAuthors": [
+    "511.org",
+    "localnewsmatters.bsky.social",
+    "thearknewspaper.com",
+    "westmarinfeed.bsky.social"
+  ],
+  "blockedAuthors": [
+    "bravewordsrecords.bsky.social",
+    "celtic-francophone.bsky.social",
+    "leganesactivo.com",
+    "mapeunion.bsky.social",
+    "myjobscotland.gov.uk",
+    "pumpr-app.bsky.social",
+    "sociologiadiver.bsky.social",
+    "steeltitan.bsky.social"
+  ]
+}

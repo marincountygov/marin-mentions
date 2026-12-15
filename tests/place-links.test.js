@@ -18,12 +18,12 @@ const PLACE_GROUPS = new Set(["Districts", "Cities and towns", "Communities", "R
 
 test("every place link names a monitor that exists", () => {
   const missing = [...linked].filter((id) => !ids.has(id));
-  assert.deepEqual(missing, [], `in marin-data but not in monitors.yaml: ${missing}`);
+  assert.deepEqual(missing, [], `in marin-data but not in monitors.json: ${missing}`);
 });
 
 test("every monitor listed as not a place exists", () => {
   const missing = [...notPlaces].filter((id) => !ids.has(id));
-  assert.deepEqual(missing, [], `listed in marin-data but not in monitors.yaml: ${missing}`);
+  assert.deepEqual(missing, [], `listed in marin-data but not in monitors.json: ${missing}`);
 });
 
 test("every Districts, Cities and towns, Communities and Regions monitor is linked to a place or listed as not one", () => {
@@ -50,7 +50,7 @@ test("every Facilities monitor is linked to a facility in marin-data, and every 
   const unlinked = monitors.filter((m) => m.group === "Facilities" && !facilities.has(m.id)).map((m) => m.id);
   assert.deepEqual(unlinked, [], `add a facility in marin-data: ${unlinked}`);
   const missing = [...facilities].filter((id) => !ids.has(id));
-  assert.deepEqual(missing, [], `in marin-data but not in monitors.yaml: ${missing}`);
+  assert.deepEqual(missing, [], `in marin-data but not in monitors.json: ${missing}`);
   const strays = [...facilities].filter((id) => monitors.find((m) => m.id === id).group !== "Facilities");
   assert.deepEqual(strays, [], `linked to a facility but in another group: ${strays}`);
 });

@@ -61,7 +61,7 @@ function sleep(ms) {
 // posts only; otherwise most of the page is spent on posts the build then discards.
 // Posts with no language tag are not returned by a language search, which is an
 // accepted trade for terms that are mostly noise. Derived from
-// config/context.yaml's ambiguousTerms.
+// config/context.json's ambiguousTerms.
 function englishOnlyTerms() {
   const context = loadContext();
   return new Set((context?.ambiguousTerms || []).map((t) => String(t).replace(/^word:/, "").toLowerCase()));

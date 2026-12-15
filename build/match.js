@@ -68,7 +68,7 @@ function labelFor(entry) {
   return Array.isArray(entry) ? entry.map(stripWordPrefix).join(" + ") : stripWordPrefix(entry);
 }
 
-/** Turn config/context.yaml into the lookups applyMonitors() needs. Returns null
+/** Turn config/context.json into the lookups applyMonitors() needs. Returns null
  * when there is no config, which means no extra rules. */
 function buildContextRules(config) {
   if (!config) return null;
@@ -149,7 +149,7 @@ function applyMonitors(item, monitors, contextRules = null) {
  * monitor, annotating each with matchedTerms/matchedMonitors.
  *
  * officialSourceIds (optional) bypasses that requirement for items from an
- * official: true source (config/sources.yaml) — applyMonitors() still runs
+ * official: true source (config/sources.json) — applyMonitors() still runs
  * first so a genuine match still gets real matchedTerms/matchedMonitors for
  * display, but a real phrase match is no longer required to survive. An
  * official account's own posts/videos/releases are relevant because of

@@ -73,7 +73,7 @@ test("with no rules, matching is unchanged", () => {
   assert.equal(buildContextRules(null), null);
 });
 
-test("the real config/context.yaml loads and covers the known noisy terms", () => {
+test("the real config/context.json loads and covers the known noisy terms", () => {
   const real = buildContextRules(loadContext());
   assert.ok(real.sourceMethods.has("bluesky"));
   ["inverness", "las gallinas", "novato", "mape"].forEach((term) => assert.ok(real.ambiguousTerms.has(term), term));
@@ -130,7 +130,7 @@ test("look-alike words and other places no longer match the real monitors", () =
   assert.ok(ids("Events this week at the Marin County Civic Center").includes("civic-center"));
 });
 
-test("a post from an account blocked in config/context.yaml is dropped, even when it matches a monitor", () => {
+test("a post from an account blocked in config/context.json is dropped, even when it matches a monitor", () => {
   const real = buildContextRules(loadContext());
   const monitor = [{ id: "child-support", group: "Departments", include: ["child support"] }];
   const blocked = post("if she gets pregnant, get ready to pay child support", { handle: "steeltitan.bsky.social" });

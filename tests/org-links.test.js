@@ -17,12 +17,12 @@ const ORG_GROUPS = new Set(["Departments", "Divisions", "Legislature", "Courts",
 
 test("every organization link names a monitor that exists", () => {
   const missing = [...linked].filter((id) => !ids.has(id));
-  assert.deepEqual(missing, [], `in marin-data but not in monitors.yaml: ${missing}`);
+  assert.deepEqual(missing, [], `in marin-data but not in monitors.json: ${missing}`);
 });
 
 test("every monitor listed as not an organization exists", () => {
   const missing = [...notOrgs].filter((id) => !ids.has(id));
-  assert.deepEqual(missing, [], `listed in marin-data but not in monitors.yaml: ${missing}`);
+  assert.deepEqual(missing, [], `listed in marin-data but not in monitors.json: ${missing}`);
 });
 
 test("every organization monitor is linked to an organization or listed as not one", () => {

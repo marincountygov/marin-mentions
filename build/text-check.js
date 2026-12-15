@@ -4,7 +4,7 @@
 // many items, or the text of a different story. NBC Bay Area's feed did this
 // (a New Orleans tanker story under dozens of unrelated headlines). Matching
 // monitors against that text produces false hits, so a source can opt in
-// (`checkTextMatchesTitle: true` in config/sources.yaml) to have the text
+// (`checkTextMatchesTitle: true` in config/sources.json) to have the text
 // dropped when it plainly belongs to another story. The item is then matched
 // on its title alone.
 

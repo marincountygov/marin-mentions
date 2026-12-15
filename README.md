@@ -14,9 +14,9 @@ A live, stateless media-monitoring console for the San Francisco Bay Area, prior
 
 Every ~10–15 minutes, a scheduled build:
 
-1. Fetches every enabled source in `config/sources.yaml` (direct RSS, Google News RSS, YouTube, Bluesky — Nextdoor is disabled, no activation path).
+1. Fetches every enabled source in `config/sources.json` (direct RSS, Google News RSS, YouTube, Bluesky — Nextdoor is disabled, no activation path).
 2. Normalizes results into a common shape (see "Common media shape" below).
-3. Matches them against what the County data says to watch for: the names and search hints of the places, organizations, people, facilities, events, services and topics in marin-data (copied into `config/`), plus the shared list of projects. `config/monitors.yaml` holds only an entry for something marin-data does not describe, and is empty now. Matching is case-insensitive. A district is also matched by the places in it, and a department by its divisions, so choosing a district or a department in the filter finds what its places or divisions caught too.
+3. Matches them against what the County data says to watch for: the names and search hints of the places, organizations, people, facilities, events, services and topics in marin-data (copied into `config/`), plus the shared list of projects. `config/monitors.json` holds only an entry for something marin-data does not describe, and is empty now. Matching is case-insensitive. A district is also matched by the places in it, and a department by its divisions, so choosing a district or a department in the filter finds what its places or divisions caught too.
 4. Deduplicates, preferring a direct publisher result over a Google News result for the same story.
 5. Merges the result into the previously published snapshot, keeping items from the last 60 days.
 6. Writes `data.json`, which the static site (`index.html` + `assets/app.js`) reads to render the console, `/sources` health page, and `/monitors` reference page.
@@ -50,7 +50,7 @@ How to make a report (the four steps follow the buttons at the top of Reports):
 **No database, no server, no framework.** This is a plain static site (same shell/nav/brand pattern as every other MarinOS app, scaffolded from `marin-app-template`) plus a Node build script that runs in CI, not in a request path.
 
 ```text
-config/sources.yaml, config/monitors.yaml
+config/sources.json, config/monitors.json
               |
               v
 build/connectors/*.js  (rss, google-news, youtube, bluesky, nextdoor*)
@@ -80,7 +80,7 @@ An RSS reader fetches a URL and parses XML — it can't run `assets/app.js`, so 
 
 - `feeds/all.xml` — the Latest list: news and video, with Social left out.
 - `feeds/type-{news,video,social,official}.xml` — one per content type, kept for people who already subscribe; the page does not link to them (`official` mirrors the UI's cross-cutting official-source check, not a `sourceType` value).
-- `feeds/monitor-<id>.xml` — one per monitor in `config/monitors.yaml`.
+- `feeds/monitor-<id>.xml` — one per monitor in `config/monitors.json`.
 
 There's no feed for a source filter, search text, or more than one monitor at once — that's a static file per combination, which doesn't scale. The RSS button in the filter sidebar (`#rss-feed-link`) reflects this: `assets/app.js`'s `updateRssFeedLink()` disables it, with an explanation, for a filter state with no matching feed, rather than linking the nearest approximation.
 
@@ -92,7 +92,7 @@ Rather than introduce a new hosting platform (Vercel/Cloudflare) just for this o
 
 - Keeps the app on GitHub Pages like every other Marin app.
 - Keeps API keys in GitHub Actions secrets — never in the browser, never committed.
-- Turns the plan's suggested per-source cache windows (RSS 10 min, YouTube 15 min, Bluesky 5 min) into the actual refresh cadence, via `refreshIntervalMinutes` per source in `sources.yaml` (checked against the previous snapshot's timestamps — see `build/index.js`), instead of an in-memory cache that would need a long-running server to hold.
+- Turns the plan's suggested per-source cache windows (RSS 10 min, YouTube 15 min, Bluesky 5 min) into the actual refresh cadence, via `refreshIntervalMinutes` per source in `sources.json` (checked against the previous snapshot's timestamps — see `build/index.js`), instead of an in-memory cache that would need a long-running server to hold.
 - Means **Refresh in the UI reloads the latest snapshot, not a fresh live fetch.** Data is at most ~10–15 minutes old. This is called out directly in the UI's Latest and About sections.
 
 The trade-off: there's no true "fetch it right now" refresh, and if the scheduled workflow stops running (see "Limitations" below), the site keeps showing an aging snapshot rather than failing loudly. Both are accepted trade-offs for staying inside the org's existing, zero-cost hosting model.
@@ -115,23 +115,23 @@ The trade-off: there's no true "fetch it right now" refresh, and if the schedule
 
 Two independent methods, two different cost profiles:
 
-**Keyword search** (`type: youtube` in `sources.yaml`) — `build/connectors/youtube.js`'s `fetchYoutubeSource` uses `search.list` (cost: 100 quota units/call against a 10,000/day default quota). Requires `YOUTUBE_API_KEY`.
+**Keyword search** (`type: youtube` in `sources.json`) — `build/connectors/youtube.js`'s `fetchYoutubeSource` uses `search.list` (cost: 100 quota units/call against a 10,000/day default quota). Requires `YOUTUBE_API_KEY`.
 
 One `search.list` call per curated term, **not** one combined OR query across every monitor phrase — that was the original design, but a live test (2026-09-24, right after the key was first set) found a real bug in it: a single quoted phrase alone returns real results fine, but as soon as a phrase that has zero matches on its own gets OR'd (`|`) with anything else, quoted or not, YouTube's response silently collapses to `items: []` for the *entire* combined query (`pageInfo.totalResults` stays nonzero, so it isn't an obvious error) — confirmed reproducible, and confirmed it was one specific phrase poisoning every query it was combined into. Since there's no way to know in advance which future monitor phrase might do this, the fix is one call per term instead of combining them.
 
-That makes quota the limiting factor, so only a curated subset of monitors are searched this way — the ones flagged `youtubeSearch: true` in `config/monitors.yaml` (currently 10, spread across groups: the broadest catch-all plus one each from Sheriff, Fire, Civic Center, Superior Court, HHS, Public Works, Parks, Elections, Board of Supervisors). Each uses its first include phrase, unquoted (unquoted also proved reliable in testing, and `build/match.js` re-checks the real phrase against each result's actual title/description afterward anyway, so there's no correctness reason to risk YouTube's exact-phrase quoting). 10 terms × 100 units × 8 refreshes/day (`refreshIntervalMinutes: 180`, every 3 hours) = 8,000 units/day, leaving headroom under the 10,000/day quota.
+That makes quota the limiting factor, so only a curated subset of monitors are searched this way — the ones flagged `youtubeSearch: true` in `config/monitors.json` (currently 10, spread across groups: the broadest catch-all plus one each from Sheriff, Fire, Civic Center, Superior Court, HHS, Public Works, Parks, Elections, Board of Supervisors). Each uses its first include phrase, unquoted (unquoted also proved reliable in testing, and `build/match.js` re-checks the real phrase against each result's actual title/description afterward anyway, so there's no correctness reason to risk YouTube's exact-phrase quoting). 10 terms × 100 units × 8 refreshes/day (`refreshIntervalMinutes: 180`, every 3 hours) = 8,000 units/day, leaving headroom under the 10,000/day quota.
 
-**Selected channels** (`type: youtube-rss`) — every YouTube channel publishes its own free Atom feed at `https://www.youtube.com/feeds/videos.xml?channel_id=<id>`. `fetchYoutubeChannelRssSource` fetches that directly — no API key, no quota, at the same 10-minute cadence as regular RSS sources. `build/connectors/rss.js`'s Atom parser extracts the thumbnail and channel name from YouTube's `<media:group>`/`<author>` extensions. Currently configured (channel IDs verified 2026-09-17 via a live fetch of each feed): KQED, ABC7 Bay Area, KTVU, KRON4, NBC Bay Area, CBS News Bay Area, SFGATE, and San Francisco Standard. To add another channel, find its channel ID (visit the channel page and search the HTML for `channel_id=`) and add a `youtube-rss` entry to `sources.yaml` — no code changes needed.
+**Selected channels** (`type: youtube-rss`) — every YouTube channel publishes its own free Atom feed at `https://www.youtube.com/feeds/videos.xml?channel_id=<id>`. `fetchYoutubeChannelRssSource` fetches that directly — no API key, no quota, at the same 10-minute cadence as regular RSS sources. `build/connectors/rss.js`'s Atom parser extracts the thumbnail and channel name from YouTube's `<media:group>`/`<author>` extensions. Currently configured (channel IDs verified 2026-09-17 via a live fetch of each feed): KQED, ABC7 Bay Area, KTVU, KRON4, NBC Bay Area, CBS News Bay Area, SFGATE, and San Francisco Standard. To add another channel, find its channel ID (visit the channel page and search the HTML for `channel_id=`) and add a `youtube-rss` entry to `sources.json` — no code changes needed.
 
 ### Bluesky
 
-**Enabled** (`config/sources.yaml`'s `bluesky.enabled: true`). It was disabled for a while after the 403s described below (2026-09-18). `build/connectors/bluesky.js` calls `app.bsky.feed.searchPosts` on `api.bsky.app` unauthenticated — no API key, app password, or OAuth needed for read-only search, per the AT Protocol's public read model. It's a complete, working connector: it searches once per monitor include-phrase (compound AND-clause entries are flattened to their individual phrases for the query, since `build/match.js` re-enforces the real AND requirement on the results afterward), normalizes matches into the common `MediaItem` shape (author, handle, post text, timestamp, post URL, engagement counts), and lets `build/index.js`'s per-source refresh interval (5 minutes by default) act as the cache. A Bluesky failure is isolated the same way every connector's is — it can never block RSS/news results from loading.
+**Enabled** (`config/sources.json`'s `bluesky.enabled: true`). It was disabled for a while after the 403s described below (2026-09-18). `build/connectors/bluesky.js` calls `app.bsky.feed.searchPosts` on `api.bsky.app` unauthenticated — no API key, app password, or OAuth needed for read-only search, per the AT Protocol's public read model. It's a complete, working connector: it searches once per monitor include-phrase (compound AND-clause entries are flattened to their individual phrases for the query, since `build/match.js` re-enforces the real AND requirement on the results afterward), normalizes matches into the common `MediaItem` shape (author, handle, post text, timestamp, post URL, engagement counts), and lets `build/index.js`'s per-source refresh interval (5 minutes by default) act as the cache. A Bluesky failure is isolated the same way every connector's is — it can never block RSS/news results from loading.
 
 **Why it was disabled (history):** unauthenticated `searchPosts` returned `HTTP 403 Forbidden` consistently — tried both `public.api.bsky.app` and `api.bsky.app`, from this project's own sandbox, from a separate fetch tool's network path, and from a real developer machine on a different network entirely. One earlier test did get a clean `200` with real data from `api.bsky.app`, which is why the connector points there rather than `public.api.bsky.app` — but that result didn't reproduce, so treat it as inconclusive rather than proof the host is reliably open. Bottom line: public unauthenticated Bluesky search is not currently reliable enough to depend on.
 
 ### Keeping Bluesky results relevant
 
-Bluesky search returns every post containing a word, and Bluesky made up most of the items (about 1,600 of 2,000 in a 2026-10-02 snapshot, and fewer than 4 in 10 mentioned anything tied to Marin or California). `config/context.yaml` narrows it. It applies only to Bluesky (`sourceMethods`):
+Bluesky search returns every post containing a word, and Bluesky made up most of the items (about 1,600 of 2,000 in a 2026-10-02 snapshot, and fewer than 4 in 10 mentioned anything tied to Marin or California). `config/context.json` narrows it. It applies only to Bluesky (`sourceMethods`):
 
 - **Local context.** A place name that means something else elsewhere (`ambiguousTerms`: Inverness, Las Gallinas, Almonte, Nicasio, Novato, Lagunitas, Olema, MAPE, and so on) only counts if the post also mentions something from `context` (Marin, California, Bay Area, CA, local hashtags, and so on). Names of people (`ambiguousGroups: [People]`) need it too. Other terms, and compound entries like `[word:Marin, Fallon]`, are unchanged.
 - **Trusted and blocked accounts.** Posts from `trustedAuthors` (local news accounts) skip the context rule, and posts from `blockedAuthors` (non-local feeds and bots) are dropped.
@@ -157,7 +157,7 @@ The filter panel on Latest (and the one on Sources) can be hidden with the white
 
 ## Verified sources
 
-Every `rss`-type source in `config/sources.yaml` was checked with a direct HTTP request (`curl -A "Mozilla/5.0 ..." <url>`) on **2026-09-17**: confirmed HTTP 200, valid RSS/Atom, and item `pubDate`s from the same day. Sources that returned 401/403/404 to that same direct request are **not** listed as `rss` — they use a `google-news` fallback entry instead, per the plan's "never scrape, always fall back to Google News" rule. Each has a `note:` in `sources.yaml` recording what was observed.
+Every `rss`-type source in `config/sources.json` was checked with a direct HTTP request (`curl -A "Mozilla/5.0 ..." <url>`) on **2026-09-17**: confirmed HTTP 200, valid RSS/Atom, and item `pubDate`s from the same day. Sources that returned 401/403/404 to that same direct request are **not** listed as `rss` — they use a `google-news` fallback entry instead, per the plan's "never scrape, always fall back to Google News" rule. Each has a `note:` in `sources.json` recording what was observed.
 
 **Working direct RSS (21):** SFGATE, SF Standard, Mission Local, SFist, 48 Hills, Local News Matters/Bay City News, ABC7 Bay Area, KRON4, NBC Bay Area, KQED, Berkeleyside, The Oaklandside, Richmondside, East Bay Express, Berkeley Scanner, San José Spotlight, Palo Alto Online, Mountain View Voice, Pacific Sun, Point Reyes Light, Napa Valley Register.
 
@@ -173,34 +173,38 @@ Re-verify this list periodically — outlets change RSS providers/URLs without n
 
 ```text
 config/
-├── sources.yaml    # every source: type, url/query, region, enabled, cost category
-└── monitors.yaml   # keyword/phrase monitors: include/exclude
+├── README.md           # what each settings file holds and how to edit it
+├── sources.json        # every source: type, url/query, region, enabled, cost category
+├── monitors.json       # keyword/phrase monitors: include/exclude
+├── match-options.json  # YouTube search and source limits for monitors from marin-data
+├── context.json        # local-context rules for Bluesky
+└── exclude.json        # title phrases and sites to leave out
 ```
 
 ### Add an RSS source
 
 1. Verify it first: `curl -A "Mozilla/5.0 (compatible; MarinMentions/1.0)" <candidate-url>` — confirm HTTP 200 and recent `pubDate`s.
-2. Add an entry to `config/sources.yaml` with `type: rss` and the verified `url`.
-3. If it fails verification, add `type: google-news` with a `query: site:<domain>` instead — don't scrape.
+2. Add an entry to `config/sources.json` with `"type": "rss"` and the verified `"url"`.
+3. If it fails verification, add `"type": "google-news"` with a `"query": "site:<domain>"` instead — don't scrape.
 
 ### Add a monitor
 
-Add an entry to `config/monitors.yaml`:
+Add an entry to the `monitors` list in `config/monitors.json`:
 
-```yaml
-- id: my-monitor
-  name: My Monitor
-  include:
-    - Some Phrase
-  exclude:
-    - Some Phrase Unrelated Context
+```json
+{
+  "id": "my-monitor",
+  "name": "My Monitor",
+  "include": ["Some Phrase"],
+  "exclude": ["Some Phrase Unrelated Context"]
+}
 ```
 
 No code changes needed — `/monitors` and the Latest tab's monitor chips pick it up automatically on the next build.
 
 ### Enable YouTube
 
-Set the `YOUTUBE_API_KEY` repository secret (see "Environment variables"). It's already enabled in `sources.yaml`; without the key, it just shows `error` on `/sources` and contributes no items.
+Set the `YOUTUBE_API_KEY` repository secret (see "Environment variables"). It's already enabled in `sources.json`; without the key, it just shows `error` on `/sources` and contributes no items.
 
 ### Enable Bluesky
 
@@ -222,7 +226,7 @@ MediaItem = {
 
 ## Stack
 
-Plain HTML/CSS/vanilla JS for the site (matching every other MarinOS app's `marin-app-template` scaffold — no React/Next.js/build step for the frontend), plus plain Node (CommonJS, no TypeScript, no bundler) for the build-time ingestion pipeline — the same style as this org's `policy-knowledge-model`/`policy-learning-model` repos. `js-yaml` and `fast-xml-parser` are the only two runtime dependencies, both build-time only (never shipped to the browser).
+Plain HTML/CSS/vanilla JS for the site (matching every other MarinOS app's `marin-app-template` scaffold — no React/Next.js/build step for the frontend), plus plain Node (CommonJS, no TypeScript, no bundler) for the build-time ingestion pipeline — the same style as this org's `policy-knowledge-model`/`policy-learning-model` repos. `fast-xml-parser` is the only package, and the build alone uses it (it never reaches the browser).
 
 ## Marin App Shell
 
