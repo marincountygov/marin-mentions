@@ -39,8 +39,8 @@ document.addEventListener("DOMContentLoaded", () => {
     // days — the Release dropdown's options. Computed once when data
     // loads, not per-render.
     releases: [],
-    // Stats charts, kept around so a filter change/data refresh updates
-    // them in place instead of stacking a new chart on the canvas.
+    // Stats charts, kept so the page's Copy can gather them. Drawing again
+    // into the same element redraws the same chart.
     statsCharts: { timeline: null, sources: null, monitors: null, authors: null, socialAccounts: null, places: null },
   };
 
@@ -69,12 +69,12 @@ document.addEventListener("DOMContentLoaded", () => {
     statusMessage: document.querySelector("#app-status-message"),
     sourcesWrap: document.querySelector("#sources-table-wrap"),
     monitorsList: document.querySelector("#monitors-list"),
-    statsTimelineCanvas: document.querySelector("#stats-timeline-chart"),
-    statsSourcesCanvas: document.querySelector("#stats-sources-chart"),
-    statsMonitorsCanvas: document.querySelector("#stats-monitors-chart"),
-    statsAuthorsCanvas: document.querySelector("#stats-authors-chart"),
-    statsSocialCanvas: document.querySelector("#stats-social-chart"),
-    statsPlacesCanvas: document.querySelector("#stats-places-chart"),
+    statsTimelineChart: document.querySelector("#stats-timeline-chart"),
+    statsSourcesChart: document.querySelector("#stats-sources-chart"),
+    statsMonitorsChart: document.querySelector("#stats-monitors-chart"),
+    statsAuthorsChart: document.querySelector("#stats-authors-chart"),
+    statsSocialChart: document.querySelector("#stats-social-chart"),
+    statsPlacesChart: document.querySelector("#stats-places-chart"),
   };
 
   const TIME_WINDOWS_MS = {
@@ -119,8 +119,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (elements.statusMessage) elements.statusMessage.textContent = message;
   }
 
-  // Chart.js and the report builder are used only on Stats and Reports, so they are fetched when one of
-  // those first opens, not with the page: on a slow phone their 95 KB held back data.json.
+  // The report builder is used only on Reports, so it is fetched when Reports first opens, not with the page:
+  // on a slow phone it held back data.json. The shell fetches the chart code when Stats first draws a chart.
   const scriptLoads = new Map();
   function loadScript(src) {
     if (!scriptLoads.has(src)) {
@@ -136,11 +136,6 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function loadViewLibraries() {
-    if (state.statsView && typeof Chart === "undefined") {
-      loadScript("vendor/chart.min.js")
-        .then(() => { if (state.data) renderStats(state.data.items.filter((item) => passesFilters(item, { includeSocial: true }))); })
-        .catch(() => announce("The charts did not load. Try refreshing the page."));
-    }
     if (state.reportsView && !window.ReportsUI) {
       // ui.js needs core.js and render.js when it runs, so they load in order.
       ["assets/reports/core.js", "assets/reports/render.js", "assets/reports/ui.js"]
@@ -749,10 +744,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     syncSelectAllCheckbox(items);
     updateFacetCounts();
-    // Sync visibility first: Chart.js sizes a canvas at creation time, so
-    // if a shared link opens straight into Stats (view=stats), the grid
-    // needs to already be visible before renderStats() creates the charts
-    // in it, or they'd size themselves against a hidden (0-width) canvas.
     syncStatsView();
     // Stats gets its own filter pass: it counts Social too. Only while it is open; openView() draws it when it opens.
     if (state.statsView) renderStats(state.data.items.filter((item) => passesFilters(item, { includeSocial: true })));
@@ -1162,7 +1153,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     renderStatsKpis(items);
 
-    renderLineChart("timeline", elements.statsTimelineCanvas, buildTimeline(items));
+    renderLineChart("timeline", elements.statsTimelineChart, buildTimeline(items));
 
     // News only — Top Sources sits under the News section now, so Bluesky
     // (sourceType "social") shouldn't count as a "source" here any
@@ -1177,8 +1168,8 @@ document.addEventListener("DOMContentLoaded", () => {
       count,
     ]);
 
-    renderBarChart("sources", elements.statsSourcesCanvas, sourceCounts);
-    renderBarChart("monitors", elements.statsMonitorsCanvas, monitorCounts);
+    renderBarChart("sources", elements.statsSourcesChart, sourceCounts);
+    renderBarChart("monitors", elements.statsMonitorsChart, monitorCounts);
 
     const previousRange = previousPeriodRange();
     const previousItems = previousRange
@@ -1196,7 +1187,7 @@ document.addEventListener("DOMContentLoaded", () => {
         .filter((item) => item.sourceType === "news" && item.author && item.author.trim())
         .map((item) => item.author)
     );
-    renderBarChart("authors", elements.statsAuthorsCanvas, authorCounts);
+    renderBarChart("authors", elements.statsAuthorsChart, authorCounts);
 
     // Bluesky normalizes to sourceType "social" (see
     // build/normalize.js) — same author field Top Journalists uses above,
@@ -1206,7 +1197,7 @@ document.addEventListener("DOMContentLoaded", () => {
         .filter((item) => item.sourceType === "social" && item.author && item.author.trim())
         .map((item) => item.author)
     );
-    renderBarChart("socialAccounts", elements.statsSocialCanvas, socialAccountCounts);
+    renderBarChart("socialAccounts", elements.statsSocialChart, socialAccountCounts);
 
     const placeMonitorIds = new Set(
       state.data.monitors.filter((m) => m.place).map((m) => m.id)
@@ -1214,105 +1205,40 @@ document.addEventListener("DOMContentLoaded", () => {
     const placeCounts = topCounts(
       items.flatMap((item) => item.matchedMonitors.filter((id) => placeMonitorIds.has(id)))
     ).map(([id, count]) => [monitorNameFor(id), count]);
-    renderBarChart("places", elements.statsPlacesCanvas, placeCounts);
+    renderBarChart("places", elements.statsPlacesChart, placeCounts);
   }
 
-  /** Chart.js draws its own text and grid, so give it the page's colors — its
-   * default dark grey text is nearly invisible in dark mode. Charts are rebuilt
-   * when the color scheme changes (existing charts keep their old colors). */
-  function applyChartTheme() {
-    if (typeof Chart === "undefined") return;
-    Chart.defaults.color = getComputedStyle(document.querySelector("#latest")).color;
-    const card = document.querySelector("#stats-grid .app-card");
-    if (card) Chart.defaults.borderColor = getComputedStyle(card).borderTopColor;
+  /** Every Stats chart comes from the shared chart component (marincharts.js), which writes the sentence under it,
+   * its Data table and its readout from the numbers, and redraws it when its size or the color scheme changes. */
+  function drawChart(key, element, spec) {
+    if (!element || !window.marinChart) return;
+    Promise.resolve(window.marinChart(element, {
+      title: element.dataset.chartTitle,
+      format: "number",
+      emptyText: "No mentions match the current filters.",
+      ...spec,
+    }))
+      .then((chart) => { state.statsCharts[key] = chart; })
+      .catch(() => announce("The charts did not load. Try refreshing the page."));
   }
 
-  /** PNG exports get the card's background, so light text in dark mode stays
-   * readable on a white page or slide. */
-  function chartImage(canvas) {
-    const out = document.createElement("canvas");
-    out.width = canvas.width;
-    out.height = canvas.height;
-    const context = out.getContext("2d");
-    context.fillStyle = getComputedStyle(canvas.closest(".app-card")).backgroundColor;
-    context.fillRect(0, 0, out.width, out.height);
-    context.drawImage(canvas, 0, 0);
-    return out;
-  }
-
-  /** Canvas charts have no text content of their own — a screen reader
-   * sees an empty image unless given something to say. Rebuilt from
-   * data-chart-title (the static heading, set once in index.html) plus a
-   * plain-text summary of what's actually plotted, recomputed every
-   * render so it never goes stale as filters change. */
-  function describeChart(canvas, summary) {
-    if (!canvas) return;
-    const title = canvas.dataset.chartTitle || "Chart";
-    canvas.setAttribute("aria-label", summary ? `${title}. ${summary}` : title);
-  }
-
-  function renderLineChart(key, canvas, { granularity, buckets }) {
-    if (!canvas || typeof Chart === "undefined") return;
+  function renderLineChart(key, element, { granularity, buckets }) {
     const labelFormat =
       granularity === "hour" ? { hour: "numeric" } : { month: "short", day: "numeric" };
-    const labels = buckets.map(([t]) => new Date(t).toLocaleString([], labelFormat));
-    const counts = buckets.map(([, count]) => count);
-    const total = counts.reduce((sum, count) => sum + count, 0);
-    const peakIndex = total > 0 ? counts.indexOf(Math.max(...counts)) : -1;
-    describeChart(
-      canvas,
-      total === 0
-        ? "No mentions in the selected period."
-        : `${total} total, peaking at ${counts[peakIndex]} on ${labels[peakIndex]}.`
-    );
-    const data = {
-      labels,
-      datasets: [{ data: counts, borderColor: "#0777cf", backgroundColor: "#0777cf", tension: 0 }],
-    };
-    if (state.statsCharts[key]) {
-      state.statsCharts[key].data = data;
-      state.statsCharts[key].update();
-      return;
-    }
-    applyChartTheme();
-    state.statsCharts[key] = new Chart(canvas, {
-      type: "line",
-      data,
-      options: {
-        responsive: true,
-        plugins: { legend: { display: false } },
-        scales: { y: { ticks: { precision: 0 }, beginAtZero: true } },
-      },
+    drawChart(key, element, {
+      kind: "line",
+      axis: granularity === "hour" ? "Hour" : "Day",
+      labels: buckets.map(([t]) => new Date(t).toLocaleString([], labelFormat)),
+      series: [{ name: "Mentions", values: buckets.map(([, count]) => count) }],
     });
   }
 
-  function renderBarChart(key, canvas, entries) {
-    if (!canvas || typeof Chart === "undefined") return;
-    describeChart(
-      canvas,
-      entries.length === 0
-        ? "No data for the current filters."
-        : `Top: ${entries[0][0]} with ${entries[0][1]}, of ${entries.length} shown.`
-    );
-    const data = {
+  function renderBarChart(key, element, entries) {
+    drawChart(key, element, {
+      kind: "bars", // horizontal bars read best for a ranked list with long names
+      axis: element?.dataset.chartAxis || "Name",
       labels: entries.map(([label]) => label),
-      datasets: [{ data: entries.map(([, count]) => count), backgroundColor: "#0777cf" }],
-    };
-    if (state.statsCharts[key]) {
-      state.statsCharts[key].data = data;
-      state.statsCharts[key].update();
-      return;
-    }
-    applyChartTheme();
-    state.statsCharts[key] = new Chart(canvas, {
-      type: "bar",
-      data,
-      options: {
-        indexAxis: "y", // horizontal bars read best for a ranked list with long text labels
-        responsive: true,
-        plugins: { legend: { display: false } },
-        scales: { x: { ticks: { precision: 0 } } },
-      },
+      series: [{ name: "Mentions", values: entries.map(([, count]) => count) }],
     });
   }
 
@@ -1615,87 +1541,63 @@ document.addEventListener("DOMContentLoaded", () => {
     return [header, ...rows].map((row) => row.map(csvField).join(",")).join("\r\n");
   }
 
-  // Shared by buildStatsSummaryText()/
-  // buildStatsSummaryHtml() below — every canvas-based chart on the Stats
-  // page (Trending Topics is a table, not a canvas, so it's not part of
-  // this list; the KPI row likewise has nothing to export as an image).
+  // Every chart on the Stats page, in page order, for the page's Copy. Trending Topics is a table and
+  // the key numbers have no picture, so neither is part of it.
   const STATS_CHART_KEYS = ["timeline", "sources", "monitors", "authors", "socialAccounts", "places"];
 
-  /** describeChart() sets aria-label to "{title}. {summary}" (or just
-   * "{title}" if there's nothing to summarize) — strip the leading title
-   * back off so it isn't repeated under a bold heading that already shows
-   * it, for both the plain-text and HTML flavors below. */
-  function chartSummaryOnly(canvas) {
-    const title = canvas?.dataset.chartTitle || "";
-    const label = canvas?.getAttribute("aria-label") || "";
-    return label.startsWith(`${title}.`) ? label.slice(title.length + 1).trim() : "";
+  /** The charts that have something drawn, each with its title and the sentence the component wrote from its numbers. */
+  function drawnStatsCharts() {
+    return STATS_CHART_KEYS.map((key) => state.statsCharts[key]).filter((chart) => chart?.data);
   }
 
   function buildStatsSummaryText() {
     const monitorsLine = digestMonitorsLine();
     const lines = [`${DIGEST_EMOJI} Marin Mentions Stats — ${filenameDate()}`, ...(monitorsLine ? [monitorsLine] : []), ""];
-    STATS_CHART_KEYS.map((key) => state.statsCharts[key]?.canvas).forEach((canvas) => {
-      if (!canvas) return;
-      lines.push(canvas.dataset.chartTitle || "Chart");
-      const summary = chartSummaryOnly(canvas);
-      if (summary) lines.push(summary);
-      lines.push("");
+    drawnStatsCharts().forEach((chart) => {
+      lines.push(chart.data.title || "Chart", chart.data.summary, "");
     });
     return lines.join("\n").trim();
   }
 
+  /** A chart's picture as a data address, with its size on screen (the picture is drawn at twice that). */
+  async function chartPictureTag(chart) {
+    const blob = await chart.picture();
+    if (!blob) return "";
+    const [url, bitmap] = await Promise.all([
+      new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      }),
+      createImageBitmap(blob),
+    ]);
+    const tag = `<img src="${url}" alt="${escapeHtml(chart.data.title || "Chart")}" width="${Math.round(bitmap.width / 2)}" height="${Math.round(bitmap.height / 2)}">`;
+    bitmap.close();
+    return tag;
+  }
+
   /** Same header treatment as the news digest's own HTML flavor
-   * (buildDigest()) — bold "Marin Mentions — {date}", <br> for every gap
-   * that has to survive a paste-sanitizer (see buildDigest()'s comment on
-   * why <br> instead of CSS margins) — plus a bold heading per chart,
-   * matching how each news item's own headline is bold there.
+   * (buildDigest()): bold "Marin Mentions — {date}", <br> for every gap
+   * that has to survive a paste-sanitizer, then a bold heading, the
+   * chart's sentence and its picture for each chart.
    *
-   * The chart image itself is embedded per-chart, as a base64 <img>
-   * (canvas.toDataURL(), synchronous — no Promise/Blob timing to manage),
-   * not written as a separate competing "image/png" clipboard flavor. An
-   * earlier version tried the ClipboardItem multi-flavor route (image/png
-   * + text/html as siblings); paste targets that accept both consistently
-   * picked text/html and discarded the image, so what pasted was text and
-   * a chart's alt text, never a picture. Embedding the image inside the
-   * HTML itself removes that choice — wherever text/html renders, the
-   * picture renders with it, the same way copyRichTextToClipboard() below
-   * already reliably copies the news digest's images-and-all HTML. */
-  function buildStatsSummaryHtml() {
+   * The picture is inside the HTML as a data address, not a separate
+   * "image/png" clipboard flavor: paste targets that accept both pick
+   * text/html and drop the image. width/height are HTML attributes, not
+   * a style, because paste-sanitizers strip inline styles. */
+  async function buildStatsSummaryHtml() {
     const htmlHeaderLine = `${DIGEST_EMOJI} Marin Mentions Stats — <i>${escapeHtml(filenameDate())}</i>`;
     const monitorsLine = digestMonitorsLine();
-    const chartBlocks = STATS_CHART_KEYS.map((key) => state.statsCharts[key]?.canvas)
-      .filter(Boolean)
-      .map((canvas) => {
-        const title = canvas.dataset.chartTitle || "Chart";
-        const summary = chartSummaryOnly(canvas);
-        // width/height as HTML attributes, not a style="max-width:100%"
-        // rule — inline style gets stripped by paste-sanitizers (same
-        // lesson as buildDigest()'s <br>-not-margin comment above), which
-        // let each chart's embedded image fall back to its full native
-        // pixel size (Chart.js renders at devicePixelRatio, often larger
-        // than the on-screen CSS size) with nothing constraining it —
-        // exactly the "last chart doesn't wrap like the others" symptom
-        // this fixes. clientWidth/clientHeight is the actual on-screen
-        // size, not the raw (possibly 2x+) canvas pixel buffer.
-        return (
-          `<b>${escapeHtml(title)}</b>` +
-          (summary ? `<br>${escapeHtml(summary)}` : "") +
-          `<br><img src="${chartImage(canvas).toDataURL("image/png")}" alt="${escapeHtml(title)}" width="${canvas.clientWidth}" height="${canvas.clientHeight}">`
-        );
-      });
+    const chartBlocks = await Promise.all(drawnStatsCharts().map(async (chart) =>
+      `<b>${escapeHtml(chart.data.title || "Chart")}</b><br>${escapeHtml(chart.data.summary)}` +
+      `<br>${await chartPictureTag(chart)}`));
     return (
       `<div><b>${htmlHeaderLine}</b>` +
       `${monitorsLine ? `<br>${escapeHtml(monitorsLine)}` : ""}<br><br>` +
       `${chartBlocks.join("<br><br>")}</div>`
     );
   }
-
-  // Rebuild charts when the color scheme changes so their text and grid follow it.
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => {
-    Object.values(state.statsCharts).forEach((chart) => chart?.destroy());
-    state.statsCharts = {};
-    renderFeed();
-  });
 
   // Clipping and release attribution: toggle just the affected card's
   // release dropdown in place rather than a full renderFeed(), since a
@@ -1778,8 +1680,6 @@ document.addEventListener("DOMContentLoaded", () => {
     state.statsView = view === "stats";
     syncUrlFromState(); // so a copied link opens the same view
     renderFeed();
-    // Chart.js sizes a canvas when it is created, which may have been while the charts were hidden.
-    if (state.statsView) Object.values(state.statsCharts).forEach((chart) => chart?.resize());
     if (state.reportsView && !wasReports) {
       if (window.ReportsUI) window.ReportsUI.focusStart();
       else state.focusReports = true; // focused once the builder has loaded
@@ -1802,7 +1702,7 @@ document.addEventListener("DOMContentLoaded", () => {
     };
     const shown = window.location.hash.slice(1) || "latest";
     if (shown === section) { show(); return; }
-    // The shell shows the section on hashchange, so the view is drawn after it: a chart needs a visible canvas.
+    // The shell shows the section on hashchange, so the view is drawn after it.
     window.addEventListener("hashchange", show, { once: true });
     window.location.hash = section;
   }
