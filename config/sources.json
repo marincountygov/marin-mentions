@@ -1,0 +1,800 @@
+{
+  "sources": [
+    {
+      "id": "sfgate",
+      "name": "SFGATE",
+      "type": "rss",
+      "region": "bay-area",
+      "url": "https://www.sfgate.com/bayarea/feed/bay-area-news-429.php",
+      "enabled": true
+    },
+    {
+      "id": "sf-standard",
+      "name": "San Francisco Standard",
+      "type": "rss",
+      "region": "san-francisco",
+      "url": "https://sfstandard.com/feed/",
+      "enabled": true
+    },
+    {
+      "id": "mission-local",
+      "name": "Mission Local",
+      "type": "rss",
+      "region": "san-francisco",
+      "url": "https://missionlocal.org/feed/",
+      "enabled": true
+    },
+    {
+      "id": "sfist",
+      "name": "SFist",
+      "type": "rss",
+      "region": "san-francisco",
+      "url": "https://sfist.com/rss/",
+      "enabled": true
+    },
+    {
+      "id": "48hills",
+      "name": "48 Hills",
+      "type": "rss",
+      "region": "san-francisco",
+      "url": "https://48hills.org/feed/",
+      "enabled": true
+    },
+    {
+      "id": "bay-area-reporter",
+      "name": "Bay Area Reporter",
+      "type": "google-news",
+      "region": "san-francisco",
+      "query": "site:ebar.com when:60d",
+      "enabled": true,
+      "note": "Direct feed returns HTTP 403 (bot-protected); using Google News fallback."
+    },
+    {
+      "id": "local-news-matters",
+      "name": "Local News Matters / Bay City News",
+      "type": "rss",
+      "region": "bay-area",
+      "url": "https://localnewsmatters.org/feed/",
+      "enabled": true
+    },
+    {
+      "id": "abc7-bay-area",
+      "name": "ABC7 Bay Area / KGO",
+      "type": "rss",
+      "region": "bay-area",
+      "url": "https://abc7news.com/feed/",
+      "enabled": true
+    },
+    {
+      "id": "kron4",
+      "name": "KRON4",
+      "type": "rss",
+      "region": "bay-area",
+      "url": "https://www.kron4.com/feed/",
+      "enabled": true
+    },
+    {
+      "id": "ktvu",
+      "name": "KTVU FOX 2",
+      "type": "google-news",
+      "region": "bay-area",
+      "query": "site:ktvu.com when:60d",
+      "enabled": true,
+      "note": "No public RSS endpoint found; using Google News fallback."
+    },
+    {
+      "id": "nbc-bay-area",
+      "name": "NBC Bay Area",
+      "type": "rss",
+      "region": "bay-area",
+      "url": "https://www.nbcbayarea.com/?rss=y",
+      "enabled": true,
+      "checkTextMatchesTitle": true,
+      "matchTextChars": 300
+    },
+    {
+      "id": "cbs-bay-area",
+      "name": "CBS News Bay Area / KPIX",
+      "type": "google-news",
+      "region": "bay-area",
+      "query": "site:cbsnews.com/sanfrancisco when:60d",
+      "enabled": true,
+      "note": "No public RSS endpoint found; using Google News fallback."
+    },
+    {
+      "id": "kqed",
+      "name": "KQED",
+      "type": "rss",
+      "region": "bay-area",
+      "url": "https://ww2.kqed.org/news/feed/",
+      "enabled": true
+    },
+    {
+      "id": "berkeleyside",
+      "name": "Berkeleyside",
+      "type": "rss",
+      "region": "east-bay",
+      "url": "https://www.berkeleyside.org/feed",
+      "enabled": true
+    },
+    {
+      "id": "oaklandside",
+      "name": "The Oaklandside",
+      "type": "rss",
+      "region": "east-bay",
+      "url": "https://oaklandside.org/feed",
+      "enabled": true
+    },
+    {
+      "id": "richmondside",
+      "name": "Richmondside",
+      "type": "rss",
+      "region": "east-bay",
+      "url": "https://richmondside.org/feed/",
+      "enabled": true
+    },
+    {
+      "id": "east-bay-express",
+      "name": "East Bay Express",
+      "type": "rss",
+      "region": "east-bay",
+      "url": "https://eastbayexpress.com/feed/",
+      "enabled": true
+    },
+    {
+      "id": "berkeley-scanner",
+      "name": "Berkeley Scanner",
+      "type": "rss",
+      "region": "east-bay",
+      "url": "https://www.berkeleyscanner.com/rss/",
+      "enabled": true
+    },
+    {
+      "id": "east-bay-times",
+      "name": "East Bay Times",
+      "type": "google-news",
+      "region": "east-bay",
+      "query": "site:eastbaytimes.com when:60d",
+      "enabled": true,
+      "note": "Direct feed returns HTTP 403 (bot-protected); using Google News fallback."
+    },
+    {
+      "id": "san-jose-spotlight",
+      "name": "San José Spotlight",
+      "type": "rss",
+      "region": "south-bay",
+      "url": "https://sanjosespotlight.com/feed/",
+      "enabled": true
+    },
+    {
+      "id": "palo-alto-online",
+      "name": "Palo Alto Online",
+      "type": "rss",
+      "region": "peninsula",
+      "url": "https://www.paloaltoonline.com/feed/",
+      "enabled": true
+    },
+    {
+      "id": "mountain-view-voice",
+      "name": "Mountain View Voice",
+      "type": "rss",
+      "region": "peninsula",
+      "url": "https://www.mv-voice.com/feed/",
+      "enabled": true
+    },
+    {
+      "id": "the-six-fifty",
+      "name": "The Six Fifty",
+      "type": "google-news",
+      "region": "peninsula",
+      "query": "site:paloaltoonline.com \"the six fifty\" when:60d",
+      "enabled": true,
+      "note": "No longer a standalone feed — folded into Palo Alto Online's \"The 650\" section. Using a scoped Google News query rather than a fabricated direct feed."
+    },
+    {
+      "id": "mercury-news",
+      "name": "Mercury News",
+      "type": "google-news",
+      "region": "south-bay",
+      "query": "site:mercurynews.com when:60d",
+      "enabled": true,
+      "note": "Direct feed returns HTTP 403 (bot-protected); using Google News fallback."
+    },
+    {
+      "id": "sf-chronicle",
+      "name": "San Francisco Chronicle",
+      "type": "google-news",
+      "region": "san-francisco",
+      "query": "site:sfchronicle.com when:60d",
+      "enabled": true,
+      "note": "No RSS feed found — checked /rss/, /feed/, the SFGATE-style /bayarea/feed/*.php pattern, and the homepage for a feed-discovery link; nothing worked (404s, one 403). SFGATE (its free digital-first Hearst sister site) is already covered separately in this file; Chronicle itself is the paywalled flagship paper. Using Google News fallback."
+    },
+    {
+      "id": "marin-ij",
+      "name": "Marin Independent Journal",
+      "type": "google-news",
+      "region": "marin",
+      "query": "site:marinij.com -\"Sports Briefs\" -\"Prep football\" -\"Preps of the week\" -\"Prep playoffs\" -\"Girls volleyball\" -\"Boys volleyball\" -\"Girls water polo\" -\"Boys water polo\" -\"Girls tennis\" -\"Boys tennis\" -\"Girls golf\" -\"Boys golf\" -\"Girls soccer\" -\"Boys soccer\" -\"Girls basketball\" -\"Boys basketball\" when:60d",
+      "enabled": true,
+      "excludeTitles": [
+        "49ers",
+        "Niners",
+        "Warriors",
+        "Raiders",
+        "Golden State",
+        "Draymond",
+        "Steph Curry",
+        "NFL",
+        "NBA",
+        "MLB",
+        "NHL",
+        "Super Bowl",
+        "World Series",
+        "Pac-12",
+        "Barry Tompkins",
+        "Kurtenbach"
+      ],
+      "note": "Direct feed returns HTTP 403 (bot-protected); using Google News fallback. The query leaves out the common sports headline labels; config/exclude.json drops any that still come through, and excludeTitles above drops pro sports. Google News adds the publisher's name to the end of each story's text; the build takes it off (build/attribution.js), so a story matches a monitor only on its own words and not on \"Marin\" in \"Marin Independent Journal\"."
+    },
+    {
+      "id": "pacific-sun",
+      "name": "Pacific Sun",
+      "type": "rss",
+      "region": "marin",
+      "url": "https://pacificsun.com/feed/",
+      "enabled": true
+    },
+    {
+      "id": "marin-post",
+      "name": "Marin Post",
+      "type": "google-news",
+      "region": "marin",
+      "query": "site:marinpost.org when:60d",
+      "enabled": true,
+      "note": "Direct feed returns HTTP 401 (auth-walled); using Google News fallback."
+    },
+    {
+      "id": "point-reyes-light",
+      "name": "Point Reyes Light",
+      "type": "rss",
+      "region": "marin",
+      "url": "https://www.ptreyeslight.com/feed/",
+      "enabled": true
+    },
+    {
+      "id": "press-democrat",
+      "name": "Press Democrat",
+      "type": "google-news",
+      "region": "north-bay",
+      "query": "site:pressdemocrat.com when:60d",
+      "enabled": true,
+      "note": "Direct feed returns HTTP 403 (bot-protected); using Google News fallback."
+    },
+    {
+      "id": "north-bay-business-journal",
+      "name": "North Bay Business Journal",
+      "type": "google-news",
+      "region": "north-bay",
+      "query": "site:northbaybusinessjournal.com OR site:pressdemocrat.com \"North Bay Business Journal\" when:60d",
+      "enabled": true,
+      "note": "Redirects into pressdemocrat.com, which is bot-protected (403); using Google News fallback."
+    },
+    {
+      "id": "sonoma-index-tribune",
+      "name": "Sonoma Index-Tribune",
+      "type": "google-news",
+      "region": "north-bay",
+      "query": "site:sonomanews.com when:60d",
+      "enabled": true,
+      "note": "Direct feed returns HTTP 403 (bot-protected); using Google News fallback."
+    },
+    {
+      "id": "sonoma-county-gazette",
+      "name": "Sonoma County Gazette",
+      "type": "google-news",
+      "region": "north-bay",
+      "query": "site:sonomacountygazette.com when:60d",
+      "enabled": true,
+      "note": "Direct feed returns HTTP 403 (bot-protected); using Google News fallback."
+    },
+    {
+      "id": "napa-valley-register",
+      "name": "Napa Valley Register",
+      "type": "rss",
+      "region": "north-bay",
+      "url": "https://napavalleyregister.com/search/?f=rss&t=article",
+      "enabled": true,
+      "refreshIntervalMinutes": 30,
+      "note": "Lee Enterprises' search-based feed endpoint rate-limits aggressively (observed HTTP 429 during verification); a longer interval reduces how often that happens. A transient 429 falls back to the previous snapshot's items, not an empty result."
+    },
+    {
+      "id": "marin-county-confidential",
+      "name": "Marin County Confidential",
+      "type": "rss",
+      "region": "marin",
+      "url": "https://marincountyconfidential.substack.com/feed",
+      "enabled": true,
+      "note": "Posts irregularly (weeks between issues sometimes) — a quiet Sources page entry is expected, not a failure."
+    },
+    {
+      "id": "marinscope",
+      "name": "Marinscope Community Newspapers",
+      "type": "rss",
+      "region": "marin",
+      "url": "https://shermanf.substack.com/feed",
+      "enabled": true
+    },
+    {
+      "id": "marin-lately",
+      "name": "Marin Lately",
+      "type": "rss",
+      "region": "marin",
+      "url": "https://marinlately.substack.com/feed",
+      "enabled": true,
+      "note": "Latest post is from January 2026 — feed is valid but appears dormant; expect a quiet Sources page entry."
+    },
+    {
+      "id": "cuppa-sophie-davies",
+      "name": "CUPPA with Sophie Davies",
+      "type": "rss",
+      "region": "bay-area",
+      "url": "https://britishsophiedavies.substack.com/feed",
+      "enabled": true
+    },
+    {
+      "id": "citeline-news",
+      "name": "CiteLine News",
+      "type": "rss",
+      "region": "east-bay",
+      "url": "https://citeline.substack.com/feed",
+      "enabled": true
+    },
+    {
+      "id": "east-bay-insiders",
+      "name": "East Bay Insiders",
+      "type": "rss",
+      "region": "east-bay",
+      "url": "https://eastbayinsiders.substack.com/feed",
+      "enabled": true
+    },
+    {
+      "id": "rajni-mandal-public-safety",
+      "name": "Rajni Mandal's Public Safety Updates",
+      "type": "rss",
+      "region": "east-bay",
+      "url": "https://rajnimandal.substack.com/feed",
+      "enabled": true
+    },
+    {
+      "id": "local-california",
+      "name": "Local California",
+      "type": "rss",
+      "region": "california",
+      "url": "https://localcalifornia.substack.com/feed",
+      "enabled": true
+    },
+    {
+      "id": "la-times-california",
+      "name": "Los Angeles Times (California)",
+      "type": "rss",
+      "region": "california",
+      "url": "https://www.latimes.com/california/rss2.0.xml",
+      "enabled": true
+    },
+    {
+      "id": "sac-bee",
+      "name": "Sacramento Bee",
+      "type": "google-news",
+      "region": "california",
+      "query": "site:sacbee.com when:60d",
+      "enabled": true,
+      "note": "Direct connections to sacbee.com failed inconsistently during verification (sometimes a large partial response then a stall, sometimes an instant connection refusal) rather than a clean HTTP 403 — looks like active bot-detection (McClatchy properties typically run Akamai) rather than a simple block, but the practical result is the same: not reliably reachable. Using Google News fallback."
+    },
+    {
+      "id": "silicon-valley-life",
+      "name": "This Is Your Life in Silicon Valley",
+      "type": "rss",
+      "region": "south-bay",
+      "url": "https://siliconvalley.substack.com/feed",
+      "enabled": true,
+      "note": "Latest post is from May 2026 — feed is valid but appears dormant; expect a quiet Sources page entry."
+    },
+    {
+      "id": "marin-magazine",
+      "name": "Marin Magazine",
+      "type": "rss",
+      "region": "marin",
+      "url": "https://marinmagazine.com/feed/",
+      "enabled": true
+    },
+    {
+      "id": "pbs-newshour",
+      "name": "PBS NewsHour",
+      "type": "rss",
+      "region": "california",
+      "url": "https://www.pbs.org/newshour/feeds/rss/headlines",
+      "enabled": true,
+      "note": "National feed — Marin/Bay Area mentions only surface when a story reaches national coverage."
+    },
+    {
+      "id": "krcb",
+      "name": "KRCB (North Bay PBS/NPR)",
+      "type": "google-news",
+      "region": "north-bay",
+      "query": "site:krcb.org when:60d",
+      "enabled": true,
+      "note": "krcb.org returns a Cloudflare \"Attention Required\" challenge page on direct connection (verified 2026-09-18), same pattern as marincounty.gov. Using Google News fallback."
+    },
+    {
+      "id": "kpfa",
+      "name": "KPFA",
+      "type": "rss",
+      "region": "bay-area",
+      "url": "https://kpfa.org/feed/",
+      "enabled": true
+    },
+    {
+      "id": "nytimes-homepage",
+      "name": "The New York Times",
+      "type": "rss",
+      "region": "california",
+      "url": "https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml",
+      "enabled": true,
+      "note": "National feed — Marin/Bay Area mentions only surface when a story reaches national coverage."
+    },
+    {
+      "id": "nytimes-us",
+      "name": "NYT: U.S.",
+      "type": "rss",
+      "region": "california",
+      "url": "https://rss.nytimes.com/services/xml/rss/nyt/US.xml",
+      "enabled": true,
+      "note": "National feed — Marin/Bay Area mentions only surface when a story reaches national coverage."
+    },
+    {
+      "id": "nytimes-education",
+      "name": "NYT: Education",
+      "type": "rss",
+      "region": "california",
+      "url": "https://rss.nytimes.com/services/xml/rss/nyt/Education.xml",
+      "enabled": true,
+      "note": "National feed — Marin/Bay Area mentions only surface when a story reaches national coverage."
+    },
+    {
+      "id": "nytimes-politics",
+      "name": "NYT: Politics",
+      "type": "rss",
+      "region": "california",
+      "url": "https://rss.nytimes.com/services/xml/rss/nyt/Politics.xml",
+      "enabled": true,
+      "note": "National feed — Marin/Bay Area mentions only surface when a story reaches national coverage."
+    },
+    {
+      "id": "nytimes-business",
+      "name": "NYT: Business",
+      "type": "rss",
+      "region": "california",
+      "url": "https://rss.nytimes.com/services/xml/rss/nyt/Business.xml",
+      "enabled": true,
+      "note": "National feed — Marin/Bay Area mentions only surface when a story reaches national coverage."
+    },
+    {
+      "id": "nytimes-energy-environment",
+      "name": "NYT: Energy & Environment",
+      "type": "rss",
+      "region": "california",
+      "url": "https://rss.nytimes.com/services/xml/rss/nyt/EnergyEnvironment.xml",
+      "enabled": true,
+      "note": "National feed — Marin/Bay Area mentions only surface when a story reaches national coverage."
+    },
+    {
+      "id": "nytimes-small-business",
+      "name": "NYT: Small Business",
+      "type": "rss",
+      "region": "california",
+      "url": "https://rss.nytimes.com/services/xml/rss/nyt/SmallBusiness.xml",
+      "enabled": true,
+      "note": "National feed — Marin/Bay Area mentions only surface when a story reaches national coverage."
+    },
+    {
+      "id": "nytimes-economy",
+      "name": "NYT: Economy",
+      "type": "rss",
+      "region": "california",
+      "url": "https://rss.nytimes.com/services/xml/rss/nyt/Economy.xml",
+      "enabled": true,
+      "note": "National feed — Marin/Bay Area mentions only surface when a story reaches national coverage."
+    },
+    {
+      "id": "nytimes-dealbook",
+      "name": "NYT: DealBook",
+      "type": "rss",
+      "region": "california",
+      "url": "https://rss.nytimes.com/services/xml/rss/nyt/Dealbook.xml",
+      "enabled": true,
+      "note": "National feed — Marin/Bay Area mentions only surface when a story reaches national coverage."
+    },
+    {
+      "id": "nytimes-climate",
+      "name": "NYT: Climate",
+      "type": "rss",
+      "region": "california",
+      "url": "https://rss.nytimes.com/services/xml/rss/nyt/Climate.xml",
+      "enabled": true,
+      "note": "National feed — Marin/Bay Area mentions only surface when a story reaches national coverage."
+    },
+    {
+      "id": "nytimes-weather",
+      "name": "NYT: Weather",
+      "type": "rss",
+      "region": "california",
+      "url": "https://rss.nytimes.com/services/xml/rss/nyt/Weather.xml",
+      "enabled": true,
+      "note": "National feed — Marin/Bay Area mentions only surface when a story reaches national coverage."
+    },
+    {
+      "id": "ap-news-marin",
+      "name": "AP News",
+      "type": "google-news",
+      "region": "california",
+      "query": "site:apnews.com \"Marin County\"",
+      "enabled": true,
+      "note": "apnews.com has no queryable direct RSS feed; using the Google News site: fallback, same as bay-area-reporter/krcb above."
+    },
+    {
+      "id": "kqed-youtube",
+      "name": "KQED (YouTube)",
+      "type": "youtube-rss",
+      "region": "bay-area",
+      "channelId": "UCeC0IOo7i1P_61zVUWbJ4nw",
+      "enabled": true,
+      "costCategory": "free"
+    },
+    {
+      "id": "abc7-youtube",
+      "name": "ABC7 Bay Area (YouTube)",
+      "type": "youtube-rss",
+      "region": "bay-area",
+      "channelId": "UCYUbNjkuE4lsr2v1Id2O1oA",
+      "enabled": true,
+      "costCategory": "free"
+    },
+    {
+      "id": "ktvu-youtube",
+      "name": "KTVU (YouTube)",
+      "type": "youtube-rss",
+      "region": "bay-area",
+      "channelId": "UCVhtkN7-c8mA8GXEoxS4YQw",
+      "enabled": true,
+      "costCategory": "free"
+    },
+    {
+      "id": "kron4-youtube",
+      "name": "KRON4 (YouTube)",
+      "type": "youtube-rss",
+      "region": "bay-area",
+      "channelId": "UCVWQWc8PXy6Itt7YNrivOYw",
+      "enabled": true,
+      "costCategory": "free"
+    },
+    {
+      "id": "nbc-bay-area-youtube",
+      "name": "NBC Bay Area (YouTube)",
+      "type": "youtube-rss",
+      "region": "bay-area",
+      "channelId": "UCmKKVuZrBfSGiuvtOuipoDA",
+      "enabled": true,
+      "costCategory": "free"
+    },
+    {
+      "id": "cbs-bay-area-youtube",
+      "name": "CBS News Bay Area (YouTube)",
+      "type": "youtube-rss",
+      "region": "bay-area",
+      "channelId": "UCF4LEacx9sDvAbEJnlaJfKQ",
+      "enabled": true,
+      "costCategory": "free"
+    },
+    {
+      "id": "sfgate-youtube",
+      "name": "SFGATE (YouTube)",
+      "type": "youtube-rss",
+      "region": "san-francisco",
+      "channelId": "UCUPLre1l3r9Y17BE55KuUTA",
+      "enabled": true,
+      "costCategory": "free"
+    },
+    {
+      "id": "sf-standard-youtube",
+      "name": "San Francisco Standard (YouTube)",
+      "type": "youtube-rss",
+      "region": "san-francisco",
+      "channelId": "UCvGYKT0VYr_tiiWOcrwoVLg",
+      "enabled": true,
+      "costCategory": "free"
+    },
+    {
+      "id": "marin-county-youtube",
+      "name": "County of Marin (YouTube)",
+      "type": "youtube-rss",
+      "region": "marin",
+      "channelId": "UCAKBLAHslCeHRgyb1IVrcjw",
+      "enabled": true,
+      "costCategory": "free",
+      "official": true,
+      "note": "Resolved from https://www.youtube.com/user/maringchannel — confirmed via the page's canonical link and externalId (channel is real, active, has Videos/Shorts). The videos.xml feed itself returned 404 during verification, but so did every other already-working channel feed in this file when re-checked at the same time — this project's own network has been rate-limited by YouTube from a full day of testing, not a sign this feed doesn't exist. Re-check /sources after this has had time to cool down or once the scheduled build runs."
+    },
+    {
+      "id": "marin-county-fire-youtube",
+      "name": "Marin County Fire (YouTube)",
+      "type": "youtube-rss",
+      "region": "marin",
+      "channelId": "UCwerjlgCRw2l9ipnFS_PtfQ",
+      "enabled": true,
+      "costCategory": "free",
+      "official": true
+    },
+    {
+      "id": "marin-elections-youtube",
+      "name": "Marin County Elections (YouTube)",
+      "type": "youtube-rss",
+      "region": "marin",
+      "channelId": "UCjVufWSdUBdYEpdJVuo65iw",
+      "enabled": true,
+      "costCategory": "free",
+      "official": true
+    },
+    {
+      "id": "marin-hhs-youtube",
+      "name": "Marin HHS (YouTube)",
+      "type": "youtube-rss",
+      "region": "marin",
+      "channelId": "UCl2K-mocQ-B7nzSaFnucYPQ",
+      "enabled": true,
+      "costCategory": "free",
+      "official": true
+    },
+    {
+      "id": "marin-library-youtube",
+      "name": "Marin County Free Library (YouTube)",
+      "type": "youtube-rss",
+      "region": "marin",
+      "channelId": "UCl2Ih_Eqlm76UIy95OdvRxA",
+      "enabled": true,
+      "costCategory": "free",
+      "official": true
+    },
+    {
+      "id": "marin-fair-youtube",
+      "name": "Marin County Fair (YouTube)",
+      "type": "youtube-rss",
+      "region": "marin",
+      "channelId": "UCvSM3czUli6xF7ZdioaMtOg",
+      "enabled": true,
+      "costCategory": "free",
+      "official": true
+    },
+    {
+      "id": "marin-parks-youtube",
+      "name": "Marin County Parks (YouTube)",
+      "type": "youtube-rss",
+      "region": "marin",
+      "channelId": "UCFmEtov4EbCuw-jAKDHLYAA",
+      "enabled": true,
+      "costCategory": "free",
+      "official": true
+    },
+    {
+      "id": "marin-sheriff-youtube",
+      "name": "Marin Sheriff (YouTube)",
+      "type": "youtube-rss",
+      "region": "marin",
+      "channelId": "UCcRs_M12Jjg2PZfOt4JNwig",
+      "enabled": true,
+      "costCategory": "free",
+      "official": true
+    },
+    {
+      "id": "marin-master-gardeners-youtube",
+      "name": "UC Marin Master Gardeners (YouTube)",
+      "type": "youtube-rss",
+      "region": "marin",
+      "channelId": "UCSD6omhthvgtmFPCqdbDxjQ",
+      "enabled": true,
+      "costCategory": "free",
+      "official": true
+    },
+    {
+      "id": "google-news-marin-county",
+      "name": "Google News: Marin County",
+      "type": "google-news",
+      "region": "marin",
+      "query": "\"Marin County\" when:60d",
+      "enabled": true
+    },
+    {
+      "id": "google-news-marin-civic-center",
+      "name": "Google News: Marin Civic Center",
+      "type": "google-news",
+      "region": "marin",
+      "query": "\"Marin Civic Center\" OR \"Marin County Civic Center\" when:60d",
+      "enabled": true
+    },
+    {
+      "id": "google-news-yahoo-marin",
+      "name": "Google News: Yahoo (Marin)",
+      "type": "google-news",
+      "region": "marin",
+      "query": "site:yahoo.com Marin -site:sports.yahoo.com when:14d",
+      "enabled": true,
+      "note": "Yahoo reposts regional stories (for example a San Francisco Chronicle article), and its headlines often say \"Marin\" without \"County\", so the \"Marin County\" phrase search above misses them. Yahoo Sports is excluded because it adds mostly high school scores. Google News returns at most 100 items per query, ranked by relevance rather than strictly newest first, so this window is short and the build merges it with the 60-day history."
+    },
+    {
+      "id": "patch-marin",
+      "name": "Patch.com (Marin)",
+      "type": "google-news",
+      "region": "marin",
+      "query": "site:patch.com \"Marin County\" when:60d",
+      "enabled": true,
+      "note": "No RSS feed found (Next.js SPA, no exposed feed at any guessed path), and Patch's robots.txt explicitly disallows anthropic-ai — using Google News rather than a direct connector, out of respect for that and because there's nothing to fetch anyway. Confirmed active Marin-area Patch towns: San Rafael, Novato, Mill Valley, Sausalito, Tiburon, Marin City, Fairfax. Query needs `when:60d` (matches the build's own 60-day PRUNE_DAYS window): without it, Google ranks this site:-scoped search by relevance/popularity, not recency, so a handful of old viral stories (2011–2023) crowd out this week's actual articles — confirmed directly (verified 2026-09-18) that the plain query returns mostly old results while adding a when: scope returns this week's stories. Applied the same when:60d scope to every other google-news source in this file for the same reason."
+    },
+    {
+      "id": "kwmr",
+      "name": "KWMR-FM",
+      "type": "google-news",
+      "region": "marin",
+      "query": "site:kwmr.org when:60d",
+      "enabled": true,
+      "note": "kwmr.org has no real RSS feed — its \"/feed/\" route returns the site's Nuxt.js SPA shell (HTTP 200, but no <item> elements at all), not XML, and there's no feed-discovery link on the homepage either. Using Google News fallback. Expect sparse results; it's a small community radio station, not primarily a text-news outlet."
+    },
+    {
+      "id": "marincounty-gov",
+      "name": "County of Marin (marincounty.gov)",
+      "type": "google-news",
+      "region": "marin",
+      "query": "site:marincounty.gov/news-releases when:60d",
+      "link": "https://www.marincounty.gov/news-releases",
+      "enabled": true,
+      "official": true,
+      "note": "No usable RSS feed found — re-checked specifically at /news-releases (with ?format=rss, /rss, and ?feed=rss) and it's behind the same Cloudflare protection as the rest of the site (403, same challenge page). Its GovDelivery notification account (\"CAMARIN\") returns 406 on the account-wide bulletins.rss endpoint (likely needs a topic-specific ID this guess doesn't have). Using Google News fallback for actual matching, scoped to the /news-releases path specifically (verified 2026-09-18: the unscoped site:marincounty.gov query surfaced bid notices, inspection reports, and other non-news pages from elsewhere on the domain; the path-scoped query returns only actual news releases), but the \"link\" above points at the real news-releases listing page instead of the auto-derived Google search URL, since that's a more directly useful destination for this one source."
+    },
+    {
+      "id": "youtube",
+      "name": "YouTube",
+      "type": "youtube",
+      "region": "bay-area",
+      "enabled": true,
+      "costCategory": "free-quota",
+      "refreshIntervalMinutes": 180,
+      "note": "search.list costs 100 quota units/call against a 10,000/day default quota. One call per curated term (config/monitors.json's youtubeSearch: true flag, 9 monitors as of 2026-09-25 — dropped the bare \"Marin County\" catch-all, confirmed live it pulled from an enormous mostly-unrelated results pool) — not one combined OR query across every monitor, which a live 2026-09-24 test found silently zeroes out results when any single phrase has no matches on its own (see build/connectors/youtube.js). 9 terms x 100 units x 8 refreshes/day (every 3 hours) = 7,200 units/day, leaves headroom. See README.md \"YouTube\" for the cost model.",
+      "excludeUrls": [
+        "https://www.youtube.com/watch?v=qdBMQWb_5UA",
+        "https://www.youtube.com/watch?v=J-2glUEMIyw",
+        "https://www.youtube.com/watch?v=cM8EPYCbkxA",
+        "https://www.youtube.com/watch?v=Lt66Lo25TRQ",
+        "https://www.youtube.com/watch?v=dDHbe3gRszc",
+        "https://www.youtube.com/watch?v=7TZoHr7DZxo"
+      ]
+    },
+    {
+      "id": "bluesky",
+      "name": "Bluesky",
+      "type": "bluesky",
+      "region": "bay-area",
+      "enabled": true,
+      "costCategory": "free",
+      "note": "Unauthenticated searchPosts on api.bsky.app — working (fixed 2026-09-23: a dedupe bug was discarding almost every title-less Bluesky post; see build/dedupe.js and build/connectors/bluesky.js)."
+    },
+    {
+      "id": "marin-county-parks-bluesky",
+      "name": "Marin County Parks (Bluesky)",
+      "type": "bluesky-author",
+      "handle": "marincountyparks.bsky.social",
+      "region": "marin",
+      "enabled": true,
+      "costCategory": "free",
+      "official": true,
+      "note": "The account's own posts via getAuthorFeed, not the keyword search every other Bluesky item goes through — see build/connectors/bluesky-author.js."
+    }
+  ]
+}

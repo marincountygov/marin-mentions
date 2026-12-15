@@ -11,7 +11,7 @@
  *
  * Left as a stub so the connector architecture has a slot for it, per the
  * plan's requirement that Nextdoor be addable later without restructuring
- * the app. config/sources.yaml keeps this source `enabled: false`.
+ * the app. config/sources.json keeps this source `enabled: false`.
  */
 async function fetchNextdoorSource() {
   throw new Error("Nextdoor has no public content API — connector not implemented, see README.md");

@@ -61,7 +61,7 @@ test("the facilities inside a facility are watched as the facility", () => {
   assert.deepEqual(center.include, ["Marin Center", "Marin Showcase Theater", "Marin Exhibit Hall"]);
 });
 
-test("match-options.yaml naming a record that marin-data does not have stops the build", () => {
+test("match-options.json naming a record that marin-data does not have stops the build", () => {
   assert.throws(() => monitorsFromRows([row("civic-center", "Civic Center")], { "civic-centre": { youtubeSearch: true } }), /"civic-centre" is not a place, facility, event or person/);
   assert.equal(one(row("civic-center", "Civic Center"), { "civic-center": { youtubeSearch: true } }).youtubeSearch, true);
 });
@@ -109,7 +109,7 @@ test("every monitor has a facet named for its schema type, and a division is und
   assert.deepEqual([...facets.keys()].slice(0, 3), ["place", "organization", "person"]);
 });
 
-test("the real monitors come from marin-data, and monitors.yaml does not repeat them", () => {
+test("the real monitors come from marin-data, and monitors.json does not repeat them", () => {
   const byId = new Map(loadMonitors().map((m) => [m.id, m]));
   assert.deepEqual(byId.get("tamalpais-valley").include, ["Tamalpais Valley", "Tam Valley"]);
   assert.deepEqual(byId.get("fairfax").include, [["word:Marin", "Fairfax"]]);
@@ -118,9 +118,9 @@ test("the real monitors come from marin-data, and monitors.yaml does not repeat 
   assert.ok(byId.get("marin-center").include.some((e) => Array.isArray(e) && e.includes("word:VMA")));
   assert.deepEqual(byId.get("lisa-warhuus").include, ["Lisa Warhuus"]);
   assert.equal(byId.get("lisa-warhuus").group, "People");
-  const yamlText = fs.readFileSync(path.join(__dirname, "..", "config", "monitors.yaml"), "utf8");
+  const written = new Set(JSON.parse(fs.readFileSync(path.join(__dirname, "..", "config", "monitors.json"), "utf8")).monitors.map((m) => m.id));
   for (const id of ["tamalpais-valley", "fairfax", "civic-center", "marin-center", "marin-county-fair", "lisa-warhuus", "mary-sackett", "marin-sheriff", "marin-cda-planning", "marin-supervisors"]) {
-    assert.ok(!yamlText.includes(`  - id: ${id}\n`), `${id} is in monitors.yaml and from marin-data`);
+    assert.ok(!written.has(id), `${id} is in monitors.json and from marin-data`);
   }
 });
 

@@ -3,7 +3,7 @@ name: Build and deploy
 on:
   schedule:
     # Every 10 minutes. GitHub may delay scheduled runs under load — the
-    # per-source refreshIntervalMinutes in config/sources.yaml (checked
+    # per-source refreshIntervalMinutes in config/sources.json (checked
     # inside build/index.js against the previously published snapshot) is
     # what actually governs how often each source is re-fetched, so an
     # occasional late/skipped run doesn't break the caching model.

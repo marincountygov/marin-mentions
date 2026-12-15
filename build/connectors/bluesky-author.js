@@ -12,7 +12,7 @@ const PAGE_LIMIT = 25;
 
 /**
  * An official account's own Bluesky posts, not a keyword search — for
- * sources with official: true in sources.yaml (see config/sources.yaml's
+ * sources with official: true in sources.json (see config/sources.json's
  * "handle" field). build/index.js's assertSocialClassification and
  * build/match.js's official-source bypass are what make this source's
  * posts show up regardless of whether they happen to contain a monitor

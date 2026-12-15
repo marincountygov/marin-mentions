@@ -62,13 +62,13 @@ test("monitors that marin-data describes get their group and name from there", (
   assert.equal(byId.get("dennis-rodoni").group, "People");
 });
 
-test("a group or name written in monitors.yaml that disagrees with marin-data stops the build", () => {
+test("a group or name written in monitors.json that disagrees with marin-data stops the build", () => {
   const fromData = new Map([["sausalito", { group: "Cities and towns", name: "Sausalito", facet: "place" }]]);
   const ok = { id: "sausalito", group: "Cities and towns", name: "Sausalito", facet: "place" };
   assert.deepEqual(groupMonitors([{ id: "sausalito" }], fromData), [ok]);
   assert.deepEqual(groupMonitors([{ id: "sausalito", group: "Cities and towns" }], fromData), [ok]);
-  assert.throws(() => groupMonitors([{ id: "sausalito", group: "Districts" }], fromData), /group "Districts" in monitors.yaml, but marin-data says "Cities and towns"/);
-  assert.throws(() => groupMonitors([{ id: "sausalito", name: "Sausalito city" }], fromData), /name "Sausalito city" in monitors.yaml, but marin-data says "Sausalito"/);
+  assert.throws(() => groupMonitors([{ id: "sausalito", group: "Districts" }], fromData), /group "Districts" in monitors.json, but marin-data says "Cities and towns"/);
+  assert.throws(() => groupMonitors([{ id: "sausalito", name: "Sausalito city" }], fromData), /name "Sausalito city" in monitors.json, but marin-data says "Sausalito"/);
   assert.deepEqual(groupMonitors([{ id: "other", group: "Topics", name: "Other" }], fromData), [{ id: "other", group: "Topics", name: "Other" }]);
 });
 

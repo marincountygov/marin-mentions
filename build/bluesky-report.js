@@ -1,6 +1,6 @@
 "use strict";
 
-// Shows how noisy the Bluesky results are and what config/context.yaml does to them.
+// Shows how noisy the Bluesky results are and what config/context.json does to them.
 //
 //   npm run report:bluesky              reads ./data.json
 //   node build/bluesky-report.js path/to/data.json
@@ -41,7 +41,7 @@ removed.forEach((item) => {
 console.log(`File: ${file}`);
 console.log(`Bluesky posts in the file: ${bluesky.length} of ${(data.items || []).length} items`);
 console.log(`Match a monitor with no context rules: ${withoutRules.length}`);
-console.log(`Match a monitor with the rules in config/context.yaml: ${keptByRules.size}`);
+console.log(`Match a monitor with the rules in config/context.json: ${keptByRules.size}`);
 console.log(`Removed by the rules: ${removed.length} (${withoutRules.length ? Math.round((100 * removed.length) / withoutRules.length) : 0}%)`);
 Object.entries(byReason).forEach(([reason, count]) => console.log(`  ${reason}: ${count}`));
 

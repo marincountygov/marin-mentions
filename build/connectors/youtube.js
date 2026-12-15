@@ -24,8 +24,8 @@ const CHANNEL_FEED_URL = "https://www.youtube.com/feeds/videos.xml";
 //
 // That makes quota the real constraint: 100 units × N terms × refreshes/day
 // has to stay under 10,000. The search term set is small and curated
-// (driven by monitors.yaml's youtubeSearch: true flag, not all ~130
-// monitor phrases) paired with a 3-hour refresh interval (sources.yaml) —
+// (driven by monitors.json's youtubeSearch: true flag, not all ~130
+// monitor phrases) paired with a 3-hour refresh interval (sources.json) —
 // 9 terms × 100 units × 8 refreshes/day = 7,200/day, leaving headroom.
 //
 // Channel-based monitoring does NOT use this API at all — see
@@ -42,7 +42,7 @@ const CHANNEL_FEED_URL = "https://www.youtube.com/feeds/videos.xml";
 // place in the fixed-size results page). The real fix for the one term
 // that actually needed it — the bare "Marin County" catch-all pulling from
 // an enormous, mostly-unrelated results pool — was dropping that term
-// entirely (see monitors.yaml's marin-county entry). This exists to guard
+// entirely (see monitors.json's marin-county entry). This exists to guard
 // the remaining, already-narrower terms against the same commercial
 // categories, with nothing to maintain per-channel.
 const EXCLUDE_TERMS = "-hotel -realty -realtor -cleaning -review -listing -\"for sale\"";

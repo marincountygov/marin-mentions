@@ -141,7 +141,7 @@ async function buildOnce({ previousSnapshotPath, outPath, env = process.env }) {
 
   for (const source of sources) {
     const previousHealth = previous.sources[source.id];
-    // excludeUrls (optional, in sources.yaml): a one-time purge of specific
+    // excludeUrls (optional, in sources.json): a one-time purge of specific
     // items already accumulated in the retained snapshot, not an ongoing
     // moderation list — e.g. a video that matched under search criteria
     // that have since been narrowed (see the youtube source's own note).
@@ -212,8 +212,8 @@ async function buildOnce({ previousSnapshotPath, outPath, env = process.env }) {
 
   reattributeBySourceDomain(allItems, buildDomainIndex(sources));
 
-  // Title and site exclusions (config/exclude.yaml), applied to new and retained items.
-  // Then each source's own list (`excludeTitles` in config/sources.yaml), for phrases that are wrong to leave out everywhere.
+  // Title and site exclusions (config/exclude.json), applied to new and retained items.
+  // Then each source's own list (`excludeTitles` in config/sources.json), for phrases that are wrong to leave out everywhere.
   const keptItems = filterExcludedTitlesBySource(
     filterExcludedSites(filterExcludedTitles(allItems, loadExcludedTitles()), loadExcludedSites()),
     sources
@@ -231,7 +231,7 @@ async function buildOnce({ previousSnapshotPath, outPath, env = process.env }) {
     if (item.sourceMethod === "google-news" && item.text) item.text = stripPublisherName(item.text, item.source);
   }
 
-  // Per-source text rules (config/sources.yaml). Applied to every retained item
+  // Per-source text rules (config/sources.json). Applied to every retained item
   // too, so a rule change also cleans up what was stored under the old rules.
   for (const source of sources) {
     if (!source.checkTextMatchesTitle && !(source.matchTextChars > 0)) continue;
@@ -321,7 +321,7 @@ async function buildOnce({ previousSnapshotPath, outPath, env = process.env }) {
 }
 
 // A single human-visitable URL for the source, resolved server-side so the
-// UI doesn't need type-specific knowledge of sources.yaml's shape. Not
+// UI doesn't need type-specific knowledge of sources.json's shape. Not
 // every source type has one worth linking (youtube/bluesky/nextdoor
 // scan broadly, with no single "the source" page) — those get none.
 function sourceLink(source) {

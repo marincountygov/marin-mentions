@@ -15,12 +15,17 @@
     "test": "node --test tests/match.test.js tests/reports.test.js tests/monitor-data.test.js tests/org-links.test.js tests/project-monitors.test.js tests/exclude.test.js tests/first-cards.test.js tests/feeds.test.js",
     "dev:watch": "while true; do npm run dev; sleep 600; done"
   },
-  "keywords": ["media-monitoring", "rss", "google-news", "bay-area", "marin"],
+  "keywords": [
+    "media-monitoring",
+    "rss",
+    "google-news",
+    "bay-area",
+    "marin"
+  ],
   "author": "",
   "license": "MIT",
   "type": "commonjs",
   "dependencies": {
-    "fast-xml-parser": "5.12.1",
-    "js-yaml": "4.3.2"
+    "fast-xml-parser": "5.12.1"
   }
 }

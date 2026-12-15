@@ -1,0 +1,59 @@
+{
+  "excludeTitles": [
+    "Sports in Marin",
+    "Sports Briefs",
+    "Preps of the week",
+    "Prep playoffs",
+    "MCAL Water Polo",
+    "North Bay Football Poll",
+    "Prep football",
+    "Prep baseball",
+    "Prep softball",
+    "Prep basketball",
+    "Prep soccer",
+    "Prep volleyball",
+    "Prep water polo",
+    "Prep wrestling",
+    "Prep lacrosse",
+    "Flag football",
+    "Girls volleyball",
+    "Boys volleyball",
+    "Girls water polo",
+    "Boys water polo",
+    "Girls tennis",
+    "Boys tennis",
+    "Girls golf",
+    "Boys golf",
+    "Girls varsity",
+    "Boys varsity",
+    "Girls soccer",
+    "Boys soccer",
+    "Girls basketball",
+    "Boys basketball",
+    "Girls lacrosse",
+    "Boys lacrosse",
+    "Girls swimming",
+    "Boys swimming",
+    "Girls cross country",
+    "Boys cross country",
+    "Girls track",
+    "Boys track",
+    "Girls wrestling",
+    "Boys wrestling",
+    "Girls softball",
+    "Boys softball",
+    "Girls baseball",
+    "Boys baseball",
+    "Water Polo Roundup",
+    "Football roundup",
+    {
+      "Barry Tompkins": null
+    },
+    {
+      "Kurtenbach": null
+    }
+  ],
+  "excludeSites": [
+    "maxpreps.com"
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "civic-center": {
+    "youtubeSearch": true
+  },
+  "marin-elections": {
+    "youtubeSearch": true
+  },
+  "marin-fire": {
+    "youtubeSearch": true
+  },
+  "marin-hhs": {
+    "youtubeSearch": true
+  },
+  "marin-parks": {
+    "youtubeSearch": true
+  },
+  "marin-public-works": {
+    "youtubeSearch": true
+  },
+  "marin-sheriff": {
+    "youtubeSearch": true
+  },
+  "marin-supervisors": {
+    "youtubeSearch": true
+  },
+  "marin-grand-jury": null,
+  "marin-superior-court": {
+    "youtubeSearch": true
+  },
+  "marin-county": {
+    "sourceMethods": [
+      "rss",
+      "google-news",
+      "youtube"
+    ]
+  },
+  "marin-county-social": {
+    "sourceMethods": [
+      "bluesky"
+    ]
+  }
+}
