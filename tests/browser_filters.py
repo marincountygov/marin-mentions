@@ -231,10 +231,22 @@ def stats_charts(page):
     page.wait_for_function("() => document.querySelector('#stats-sources-card').matches(':fullscreen, [data-expanded], .is-expanded') || document.fullscreenElement")
     page.keyboard.press("Escape")
     page.wait_for_function("() => !document.fullscreenElement && !document.querySelector('#stats-sources-card[data-expanded], #stats-sources-card.is-expanded')")
+    # A redraw (fonts arriving, a scrollbar appearing as the charts fill in) closes the readout, so let the page settle
+    # first, and try again if a late redraw still closed it.
+    page.wait_for_function("() => [...document.querySelectorAll('#stats-grid .marin-chart')].every(c => !c.marinChart.data || c.querySelector('svg *'))")
+    page.evaluate("() => document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))")
     timeline = page.locator("#stats-timeline-chart .marin-chart__plot")
-    timeline.focus()
-    page.keyboard.press("End")
-    require(page.is_visible("#stats-timeline-chart .marin-chart__readout"), "The arrow keys open the readout")
+    opened = False
+    for _ in range(3):
+        timeline.focus()
+        page.keyboard.press("End")
+        try:
+            page.wait_for_selector("#stats-timeline-chart .marin-chart__readout", state="visible", timeout=2000)
+            opened = True
+            break
+        except Exception:
+            page.wait_for_timeout(300)
+    require(opened, "The arrow keys open the readout")
     page.keyboard.press("Escape")
     require(not page.is_visible("#stats-timeline-chart .marin-chart__readout"), "Escape closes it")
     text = page.evaluate("""(async () => {
