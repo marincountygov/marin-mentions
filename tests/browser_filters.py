@@ -222,6 +222,15 @@ def stats_charts(page):
         require(chart["labels"] and chart["rows"] == chart["labels"] and chart["sentence"] and chart["named"] == chart["title"], chart)
     offers = page.evaluate("(() => { const g = document.querySelector('#stats-timeline-card marin-actions'); return [g.formatList('copy'), g.formatList('download')]; })()")
     require(all(f in offers[1] for f in ("png", "svg", "csv", "json")) and "image" in offers[0], f"A chart's own buttons offer its picture and data: {offers}")
+    # Every chart has the full set of buttons, beside its heading, as on Marin UI's charts.html.
+    groups = page.evaluate("""[...document.querySelectorAll('#stats-grid marin-actions[context=chart]')].map(g => {
+        const h = g.closest('.app-card').querySelector('h3').getBoundingClientRect(), r = g.getBoundingClientRect();
+        return { buttons: [...g.querySelectorAll('button')].filter(b => b.offsetWidth).length, beside: r.top < h.bottom && r.left > h.left } })""")
+    require(len(groups) == len(STATS_CHARTS) and all(g == {"buttons": 3, "beside": True} for g in groups), f"Copy, Download and Fullscreen beside each heading: {groups}")
+    page.click("#stats-sources-card marin-actions button[aria-label='Fullscreen']")
+    page.wait_for_function("() => document.querySelector('#stats-sources-card').matches(':fullscreen, [data-expanded], .is-expanded') || document.fullscreenElement")
+    page.keyboard.press("Escape")
+    page.wait_for_function("() => !document.fullscreenElement && !document.querySelector('#stats-sources-card[data-expanded], #stats-sources-card.is-expanded')")
     timeline = page.locator("#stats-timeline-chart .marin-chart__plot")
     timeline.focus()
     page.keyboard.press("End")
