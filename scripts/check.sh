@@ -45,6 +45,8 @@ python3 "$ROOT_DIR/vendor/marinos/audit-actions.py" "$ROOT_DIR" --fail
 python3 "$ROOT_DIR/vendor/marinos/audit-descriptions.py" "$ROOT_DIR" --fail
 # No chart library: the shell draws every chart (App Shell 3.13.0).
 python3 "$ROOT_DIR/vendor/marinos/audit-charts.py" "$ROOT_DIR" --fail
+# Every MarinOS address comes from the catalog (App Shell 3.14.0); this lists one written by hand and must list nothing.
+python3 "$ROOT_DIR/vendor/marinos/audit-hosts.py" "$ROOT_DIR" --fail
 # The line above the list is the shell's <marin-results> (App Shell 3.6.0); this lists a line the app writes itself and must list nothing.
 python3 "$ROOT_DIR/vendor/marinos/audit-results.py" "$ROOT_DIR" --fail
 # Card styles come from Marin UI (1.42.0); this lists copies and redrawn card surfaces and must list nothing.
