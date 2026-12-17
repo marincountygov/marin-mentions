@@ -53,6 +53,8 @@ python3 "$ROOT_DIR/vendor/marinos/audit-results.py" "$ROOT_DIR" --fail
 python3 "$ROOT_DIR/vendor/marinos/audit-cards.py" "$ROOT_DIR" --fail
 # Heading levels, form field names and the main landmark (App Shell 2.11.0); it must list no problems.
 python3 "$ROOT_DIR/vendor/marinos/audit-a11y.py" "$ROOT_DIR" --fail
+# Install and offline files (App Shell 3.16.0): sw.js, the manifest and icons must match marin.yml pwa: and the pages.
+python3 "$ROOT_DIR/vendor/marinos/audit-pwa.py" "$ROOT_DIR" --fail
 # Every filter file the page names must be staged by the deploy, or the live site cannot load its filters.
 for filter_file in $(grep -o 'data-filter-column="[^"]*"' "$ROOT_DIR/index.html" | cut -d'"' -f2); do
   grep -q "$filter_file" "$ROOT_DIR/.github/workflows/build-and-deploy.yml" || { printf 'FAIL: %s is not staged in build-and-deploy.yml\n' "$filter_file" >&2; exit 1; }
@@ -74,6 +76,12 @@ if [[ "$RUN_BROWSER" == 1 ]]; then
   python3 "$ROOT_DIR/tests/browser_filters.py"
   python3 "$ROOT_DIR/tests/browser_filter_column.py"
   python3 "$ROOT_DIR/tests/browser_reports.py"
+  # Install, offline and updates, shared by every app (App Shell 3.16.2). axe-core comes from the shell next to this repo.
+  # An empty array is "unbound" under set -u in bash 3.2 (the bash macOS ships), so it is expanded only when it has items.
+  PWA_ARGS=()
+  AXE="$ROOT_DIR/../marin-app-shell/tests/vendor/axe-core/axe.min.js"
+  [[ -f "$AXE" ]] && PWA_ARGS+=(--axe "$AXE")
+  python3 "$ROOT_DIR/vendor/marinos/browser-pwa.py" "$ROOT_DIR" ${PWA_ARGS[@]+"${PWA_ARGS[@]}"}
 else
   printf 'SKIP: Browser tests not requested; run with --browser to include them.\n'
 fi
