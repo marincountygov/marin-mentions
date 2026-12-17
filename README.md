@@ -263,6 +263,10 @@ Open `http://localhost:8000/` — see `docs/development.md` for details, testing
 
 GitHub Actions (`.github/workflows/build-and-deploy.yml`) validates the installed App Shell, stages the static files (including `marin.yml`, `security.json`, and `.well-known/`), and runs ingestion before uploading `dist/`. Its `*/10 * * * *` schedule, `workflow_dispatch`, and pushes to `main` trigger this build-and-deploy workflow, which publishes to GitHub Pages via `actions/deploy-pages`. See `docs/development.md` for required repo settings and the 60-day scheduled-workflow inactivity limitation.
 
+## Home screen
+
+The app can be added to a phone's, tablet's or computer's home screen, where it opens in its own window. After one visit with a connection, its pages open offline, and a notice says what needs a connection. It comes from the shared App Shell (`pwa:` in `marin.yml`).
+
 ## Security
 
 Marin Mentions follows the [MarinOS security standard](https://github.com/marincountygov/marin-digital-standards/blob/main/security/standard.md). See [`SECURITY.md`](SECURITY.md) to report an issue, or the app's own `#security` section for a plain-language summary.

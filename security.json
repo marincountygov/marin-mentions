@@ -33,7 +33,7 @@
       "form-action": ["'self'"]
     }
   },
-  "authentication": { "required": false },
+  "authentication": { "required": false, "notes": "No login. The App Shell's worker (sw.js, from pwa: in marin.yml) saves a copy of the app's own pages, styles, scripts and icons on the device so it opens offline. It saves no data files, nothing from other sites, no sign-ins and nothing marked private." },
   "authorization": { "required": false, "serverSideEnforced": false },
   "data": {
     "collectsUserData": false,
